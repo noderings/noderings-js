@@ -35,13 +35,15 @@ jobs:
       - run: npm run build
       - name: npm 11.5.1 or later (needed for trusted publishing)
         run: npm install -g npm@11.21.3
-      # Trusted publishing exchanges the GitHub OIDC token itself; drop the
-      # token-based .npmrc that setup-node wrote so an empty NODE_AUTH_TOKEN
-      # cannot break OIDC (same approach as noderings/pulumi-noderings).
+      # Trusted publishing exchanges the GitHub OIDC token itself. setup-node
+      # writes an .npmrc with _authToken=${NODE_AUTH_TOKEN} and always-auth;
+      # an empty token (or a deleted file still named by NPM_CONFIG_USERCONFIG)
+      # makes npm skip OIDC and fail with ENEEDAUTH. Replace it with a
+      # registry-only config and do not set NODE_AUTH_TOKEN.
       - name: Publish to npm with provenance
         run: |
-          rm -f "${NPM_CONFIG_USERCONFIG}"
           unset NODE_AUTH_TOKEN
+          printf 'registry=https://registry.npmjs.org/\n' > "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
           npm --version
           npm publish --provenance --access public
       - name: GitHub release
