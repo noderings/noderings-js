@@ -23,11 +23,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Do not set registry-url: setup-node would write an .npmrc with NODE_AUTH_TOKEN,
-      # which interferes with OIDC trusted publishing.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - run: npm ci
       - run: npm test
       - name: The tag matches the package version
@@ -35,8 +35,17 @@ jobs:
       - run: npm run build
       - name: npm 11.5.1 or later (needed for trusted publishing)
         run: npm install -g npm@11.21.3
+      # Trusted publishing exchanges the GitHub OIDC token itself. setup-node
+      # writes an .npmrc with _authToken=${NODE_AUTH_TOKEN} and always-auth;
+      # an empty token (or a deleted file still named by NPM_CONFIG_USERCONFIG)
+      # makes npm skip OIDC and fail with ENEEDAUTH. Replace it with a
+      # registry-only config and do not set NODE_AUTH_TOKEN.
       - name: Publish to npm with provenance
-        run: npm publish --provenance --access public
+        run: |
+          unset NODE_AUTH_TOKEN
+          printf 'registry=https://registry.npmjs.org/\n' > "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
+          npm --version
+          npm publish --provenance --access public
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
