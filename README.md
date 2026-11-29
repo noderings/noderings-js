@@ -3,6 +3,7 @@
 [![ci](https://github.com/noderings/noderings-js/actions/workflows/ci.yml/badge.svg)](https://github.com/noderings/noderings-js/actions/workflows/ci.yml)
 [![live](https://github.com/noderings/noderings-js/actions/workflows/live.yml/badge.svg)](https://github.com/noderings/noderings-js/actions/workflows/live.yml)
 [![npm](https://img.shields.io/npm/v/noderings)](https://www.npmjs.com/package/noderings)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/noderings/noderings-js/badge)](https://scorecard.dev/viewer/?uri=github.com/noderings/noderings-js)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 The official JavaScript and TypeScript SDK for the [NodeRings](https://noderings.com) API. It
