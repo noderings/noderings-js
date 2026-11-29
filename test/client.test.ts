@@ -25,6 +25,11 @@ afterEach(() => {
 });
 
 describe("client", () => {
+  it("VERSION matches package.json", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(VERSION).toBe(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
+  });
+
   it("needs a token and reads NODERINGS_TOKEN", () => {
     vi.stubEnv("NODERINGS_TOKEN", "");
     expect(() => new NodeRings({ fetch: recorder().fetch })).toThrow(/token/);
