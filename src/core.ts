@@ -124,7 +124,10 @@ export class Core implements Transport {
   constructor(opts: ClientOptions = {}) {
     const token = (opts.token ?? envVar("NODERINGS_TOKEN") ?? "").trim();
     if (!token) throw new Error("noderings: a token is required: pass { token } or set NODERINGS_TOKEN");
-    const base = (opts.baseURL ?? envVar("NODERINGS_BASE_URL") ?? DEFAULT_BASE_URL).trim().replace(/\/+$/, "");
+    let base = (opts.baseURL ?? envVar("NODERINGS_BASE_URL") ?? DEFAULT_BASE_URL).trim();
+    let end = base.length;
+    while (end > 0 && base[end - 1] === "/") end--; // drop trailing slashes without a regex (no ReDoS)
+    base = base.slice(0, end);
     let url: URL;
     try {
       url = new URL(base);

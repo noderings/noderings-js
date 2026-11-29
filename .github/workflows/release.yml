@@ -34,7 +34,7 @@ jobs:
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
       - run: npm run build
       - name: npm 11.5.1 or later (needed for trusted publishing)
-        run: npm install -g npm@11
+        run: npm install -g npm@11.21.3
       - run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
