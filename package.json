@@ -62,7 +62,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.3.8",
     "@edge-runtime/vm": "5.0.0",
-    "@types/node": "^22.10.0",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^4.0.14",
     "miniflare": "^4.20260730.0",
     "publint": "^0.3.15",
