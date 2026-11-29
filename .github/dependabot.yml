@@ -4,6 +4,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      # vitest and its coverage plugin must stay on the same major version.
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

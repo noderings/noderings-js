@@ -63,12 +63,12 @@
     "@biomejs/biome": "2.6.9",
     "@edge-runtime/vm": "5.0.0",
     "@types/node": "^22.10.0",
-    "@vitest/coverage-v8": "^4.0.14",
+    "@vitest/coverage-v8": "^5.1.2",
     "miniflare": "^4.20260730.0",
     "publint": "^0.3.15",
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.14"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "esbuild": "^0.28.2",
