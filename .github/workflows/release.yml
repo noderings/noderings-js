@@ -1,9 +1,8 @@
 name: release
 
 # On a v* tag: test, build and publish to npm with provenance, then create the GitHub release.
-# Publishing uses npm trusted publishing (OIDC, no stored token). For the very first release,
-# before the package exists on npm, set the NPM_TOKEN secret to a short-lived granular token
-# instead; delete it once trusted publishing is set up. See RELEASING.md.
+# Publishing uses npm trusted publishing (OIDC, no stored token). The trusted publisher on
+# npm is configured with environment name `noderings`. See RELEASING.md.
 on:
   push:
     tags: ["v*"]
@@ -15,7 +14,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     environment:
-      name: npm
+      name: noderings
       url: https://www.npmjs.com/package/noderings
     permissions:
       contents: write # the GitHub release
@@ -28,6 +27,7 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - run: npm ci
       - run: npm test
       - name: The tag matches the package version
@@ -35,9 +35,17 @@ jobs:
       - run: npm run build
       - name: npm 11.5.1 or later (needed for trusted publishing)
         run: npm install -g npm@11.21.3
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Trusted publishing exchanges the GitHub OIDC token itself. setup-node
+      # writes an .npmrc with _authToken=${NODE_AUTH_TOKEN} and always-auth;
+      # an empty token (or a deleted file still named by NPM_CONFIG_USERCONFIG)
+      # makes npm skip OIDC and fail with ENEEDAUTH. Replace it with a
+      # registry-only config and do not set NODE_AUTH_TOKEN.
+      - name: Publish to npm with provenance
+        run: |
+          unset NODE_AUTH_TOKEN
+          printf 'registry=https://registry.npmjs.org/\n' > "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
+          npm --version
+          npm publish --provenance --access public
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
