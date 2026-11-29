@@ -40,12 +40,63 @@ jobs:
       # an empty token (or a deleted file still named by NPM_CONFIG_USERCONFIG)
       # makes npm skip OIDC and fail with ENEEDAUTH. Replace it with a
       # registry-only config and do not set NODE_AUTH_TOKEN.
+      - name: Check OIDC identity (claims only, no tokens)
+        run: |
+          python3 <<'PY'
+          import base64, json, os, sys, urllib.parse, urllib.request
+
+          def fail(msg: str) -> None:
+              print(msg, file=sys.stderr)
+              sys.exit(1)
+
+          url = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL")
+          tok = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+          print("ACTIONS_ID_TOKEN_REQUEST_URL is set" if url else "ACTIONS_ID_TOKEN_REQUEST_URL is missing")
+          print("ACTIONS_ID_TOKEN_REQUEST_TOKEN is set" if tok else "ACTIONS_ID_TOKEN_REQUEST_TOKEN is missing")
+          if not url or not tok:
+              fail("Cannot request an OIDC ID token; id-token permission may be missing.")
+
+          sep = "&" if "?" in url else "?"
+          req = urllib.request.Request(
+              url + sep + "audience=" + urllib.parse.quote("npm:registry.npmjs.org"),
+              headers={"Authorization": "Bearer " + tok},
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  data = json.load(resp)
+          except Exception as exc:
+              fail(f"Failed to request OIDC ID token: {type(exc).__name__}")
+
+          jwt = data.get("value") or data.get("token")
+          if not isinstance(jwt, str) or jwt.count(".") < 2:
+              fail("OIDC response did not contain a JWT.")
+          payload_b64 = jwt.split(".")[1]
+          pad = "=" * (-len(payload_b64) % 4)
+          payload = json.loads(base64.urlsafe_b64decode(payload_b64 + pad))
+          keys = (
+              "repository",
+              "workflow_ref",
+              "job_workflow_ref",
+              "environment",
+              "ref",
+              "sub",
+              "aud",
+              "iss",
+              "workflow",
+              "event_name",
+              "ref_type",
+          )
+          claims = {k: payload.get(k) for k in keys}
+          if "environment" not in payload:
+              print("note: claim 'environment' is absent from the token")
+          print(json.dumps(claims, indent=2, sort_keys=True))
+          PY
       - name: Publish to npm with provenance
         run: |
           unset NODE_AUTH_TOKEN
           printf 'registry=https://registry.npmjs.org/\n' > "${NPM_CONFIG_USERCONFIG:-$HOME/.npmrc}"
           npm --version
-          npm publish --provenance --access public
+          npm publish --provenance --access public --loglevel verbose
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
