@@ -1,11 +1,11 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.3.8/schema.json",
-  "files": { "includes": ["**", "!dist", "!coverage", "!api", "!node_modules"] },
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "files": { "includes": ["**", "!dist", "!coverage", "!api", "!node_modules", "!**/*.md", "!**/*.yml", "!**/*.yaml"] },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 140 },
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "complexity": { "noBannedTypes": "off" },
       "style": { "noNonNullAssertion": "off", "useNamingConvention": "off" },
       "suspicious": { "noExplicitAny": "error" }
