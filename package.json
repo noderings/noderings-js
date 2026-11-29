@@ -1,6 +1,6 @@
 {
   "name": "noderings",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The official JavaScript and TypeScript SDK for the NodeRings API: virtual machines, DNS, firewalls, snapshots, backups, the marketplace and more. Runs on Node.js, Vercel (serverless and edge), Cloudflare Workers, Deno and Bun.",
   "keywords": [
     "noderings",

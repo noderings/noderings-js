@@ -1,7 +1,7 @@
 import { APIConnectionError, type APIError, APITimeoutError, errorFromResponse } from "./errors.js";
 
 /** The SDK version, sent in the User-Agent header. */
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 
 /** The public NodeRings API. */
 export const DEFAULT_BASE_URL = "https://api.noderings.com";

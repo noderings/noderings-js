@@ -27,11 +27,12 @@ public**.
 Before you do: the repository holds no secrets (tokens are only read from the environment), and
 `api/openapi.json` is the same public file served at `https://api.noderings.com/v1/openapi.json`.
 
-### 2. Create the `npm` environment
+### 2. Create the `noderings` environment
 
-The release job runs in this environment, so it is where the approval gate goes.
+The release job runs in this environment, so it is where the approval gate goes. The name
+must match the Environment field on the npm trusted publisher (`noderings`).
 
-**Settings → Environments → New environment** → name `npm` → **Configure environment**:
+**Settings → Environments → New environment** → name `noderings` → **Configure environment**:
 
 - **Required reviewers:** add yourself. Each release then waits for your click in the Actions tab
   before anything is published.
@@ -81,8 +82,8 @@ The package name `noderings` is free on npm (checked 2026-11-28). The first publ
    `NPM_TOKEN`, the token as value.
 5. Release 0.1.0 as in Part 2 (skip its step 1: the version and changelog are already set).
 
-The workflow uses `NPM_TOKEN` when it is set, and still signs provenance, because provenance
-comes from the GitHub OIDC identity, not from the token.
+That first publish can use a token. Later releases use OIDC trusted publishing only: the
+workflow does not read `NPM_TOKEN`, and provenance still comes from the GitHub OIDC identity.
 
 **Alternative without a token:** an npm org owner publishes 0.1.0 by hand from a clean checkout
 of the tag (`git checkout v0.1.0 && npm ci && npm run build && npm publish --access public`).
@@ -98,7 +99,7 @@ That version then has no provenance; later ones do.
    | Organization or user | `noderings` |
    | Repository | `noderings-js` |
    | Workflow filename | `release.yml` |
-   | Environment name | `npm` |
+   | Environment name | `noderings` |
 
 3. **Publishing access:** choose **Require two-factor authentication and disallow tokens**. From
    now on only this workflow, or a person with 2FA, can publish.
@@ -110,7 +111,7 @@ That version then has no provenance; later ones do.
 
 ### Check the setup
 
-- **Settings → Environments** lists `npm` with your name as reviewer.
+- **Settings → Environments** lists `noderings` with your name as reviewer.
 - After step 6: the package's **Settings** shows the trusted publisher, and the repository has no
   `NPM_TOKEN` secret.
 - **Actions → ci** is green on `main`.
@@ -140,7 +141,7 @@ The tag must be `v` plus exactly the version in `package.json`; the workflow che
 
 ### 3. Approve and watch
 
-**Actions → release → Review deployments → npm → Approve and deploy.** The job then runs the
+**Actions → release → Review deployments → noderings → Approve and deploy.** The job then runs the
 tests, checks the tag, builds, publishes with provenance and creates the GitHub release.
 
 ### 4. Check it
@@ -160,7 +161,7 @@ to the commit and workflow run.
 | Problem | Fix |
 |---|---|
 | `E422 ... provenance ... private repository` | The repository is still private (Part 1, step 1). |
-| `E404 Not Found - PUT https://registry.npmjs.org/noderings` or `ENEEDAUTH` | No way to authenticate: before the first release, the `NPM_TOKEN` secret is missing or expired; after it, the trusted publisher's fields do not match (they are case-sensitive; the workflow is the file name `release.yml`, the environment `npm`). |
+| `E404 Not Found - PUT https://registry.npmjs.org/noderings` or `ENEEDAUTH` | No way to authenticate: before the first release, the `NPM_TOKEN` secret is missing or expired; after it, the trusted publisher's fields do not match (they are case-sensitive; the workflow is the file name `release.yml`, the environment `noderings`). |
 | `E403 ... two-factor authentication` | The token cannot bypass 2FA. Create it again with the bypass option, or publish the first version by hand. |
 | `E403 You cannot publish over the previously published versions` | npm never accepts the same version twice. Release the next patch. |
 | "The tag matches the package version" fails | Delete the tag (`git push --delete origin v0.2.0`, `git tag -d v0.2.0`), fix the version in a pull request, tag again. |
