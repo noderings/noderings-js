@@ -4,14 +4,27 @@ import type * as m from "./models.js";
 import { Services } from "./services.js";
 
 /** A wait helper gave up. `last` is the last state read. */
-export class WaitTimeoutError extends Error {
+export class WaitTimeoutError<T = m.VirtualMachine> extends Error {
   override name = "WaitTimeoutError";
   constructor(
     message: string,
-    readonly last?: m.VirtualMachine,
+    readonly last?: T,
   ) {
     super(message);
   }
+}
+
+const FINAL_DOMAIN_ORDER_STATES = new Set<string>([
+  "DOMAIN_ORDER_STATE_COMPLETED",
+  "DOMAIN_ORDER_STATE_PARTIALLY_COMPLETED",
+  "DOMAIN_ORDER_STATE_FAILED",
+  "DOMAIN_ORDER_STATE_CANCELED",
+  "DOMAIN_ORDER_STATE_EXPIRED",
+]);
+
+/** True when a domain order will not change any more (completed, partly completed, failed, canceled or expired). */
+export function isFinalDomainOrder(order: m.DomainOrder): boolean {
+  return FINAL_DOMAIN_ORDER_STATES.has(order.state ?? "");
 }
 
 /** Options of the wait helpers. */
@@ -90,6 +103,32 @@ export class NodeRings extends Services {
   ): Promise<m.VirtualMachine> {
     const want = new Set<string>(Array.isArray(statuses) ? statuses : [statuses]);
     return this.waitForVirtualMachine(id, (vm) => want.has(vm.operationStatus ?? ""), options);
+  }
+
+  /**
+   * Poll a domain order until `until(order)` is true and return it. By default it waits until the
+   * order is final: `COMPLETED`, `PARTIALLY_COMPLETED`, `FAILED`, `CANCELED` or `EXPIRED`. An order
+   * in `IN_REVIEW` keeps waiting (the card is authorized and NodeRings reviews it by hand); pass
+   * your own `until` to stop there. Throws {@link WaitTimeoutError} after `timeout`.
+   */
+  async waitForDomainOrder(
+    id: string,
+    until: (order: m.DomainOrder) => boolean = isFinalDomainOrder,
+    options: WaitOptions = {},
+  ): Promise<m.DomainOrder> {
+    const interval = options.interval ?? 5_000;
+    const deadline = Date.now() + (options.timeout ?? 900_000);
+    for (;;) {
+      const order = await this.domainOrder.getDomainOrder(id, { signal: options.signal });
+      if (until(order)) return order;
+      if (Date.now() + interval > deadline) {
+        throw new WaitTimeoutError<m.DomainOrder>(
+          `waiting for domain order ${id}: timed out (last state ${order.state ?? "unknown"})`,
+          order,
+        );
+      }
+      await sleep(interval, options.signal);
+    }
   }
 
   /** Wait until the virtual machine is gone. */

@@ -12,7 +12,7 @@
  * @module
  */
 
-export { NodeRings, type WaitOptions, WaitTimeoutError } from "./client.js";
+export { isFinalDomainOrder, NodeRings, type WaitOptions, WaitTimeoutError } from "./client.js";
 export { type ClientOptions, DEFAULT_BASE_URL, type RequestOptions, VERSION } from "./core.js";
 export {
   APIConnectionError,

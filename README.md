@@ -152,7 +152,9 @@ retry a create safely after your program restarts. Your object is not changed.
 
 **Waiting.** `waitForVirtualMachineStatus`, `waitForVirtualMachineDeleted` and the general
 `waitForVirtualMachine(id, until)` poll until a condition holds (`interval` and `timeout` in
-milliseconds, and a `signal`). They throw `WaitTimeoutError` with the last state read.
+milliseconds, and a `signal`). `waitForDomainOrder(id)` polls a domain order until it is final
+(completed, partly completed, failed, canceled or expired; pass your own `until` to stop at
+`IN_REVIEW`). They throw `WaitTimeoutError` with the last state read.
 
 ## Testing
 
