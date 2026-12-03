@@ -209,6 +209,42 @@ export interface ScanDNSZoneRecords2Query {
   name?: string;
 }
 
+/** The query parameters of `DomainContactService.getContactSchema`. */
+export interface GetContactSchemaQuery {
+  /** Limit country rules to one country (ISO alpha-2); empty = all. */
+  country?: string;
+  /** Include extension field specs for these TLDs. */
+  tlds?: string[];
+}
+
+/** The query parameters of `DomainContactService.listDomainContacts`. */
+export interface ListDomainContactsQuery {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
+
+/** The query parameters of `DomainOrderService.listDomainOrders`. */
+export interface ListDomainOrdersQuery {
+  page?: number;
+  pageSize?: number;
+  states?: m.DomainOrderState[];
+}
+
+/** The query parameters of `DomainSearchService.getTldRequirements`. */
+export interface GetTldRequirementsQuery {
+  operation?: m.DomainOperation;
+}
+
+/** The query parameters of `DomainSearchService.listTldPrices`. */
+export interface ListTldPricesQuery {
+  featuredOnly?: boolean;
+  /** Only TLDs of this category (unspecified = all enabled TLDs). */
+  category?: m.TldCategory;
+  page?: number;
+  pageSize?: number;
+}
+
 /** The query parameters of `EnvironmentVariableService.listEnvironmentVariables`. */
 export interface ListEnvironmentVariablesQuery {
   page?: number;
@@ -940,6 +976,64 @@ export interface ListRegionsQuery {
   platformId?: string;
 }
 
+/** The query parameters of `RegisteredDomainService.listDomainEvents`. */
+export interface ListDomainEventsQuery {
+  page?: number;
+  pageSize?: number;
+  kinds?: m.DomainEventKind[];
+}
+
+/** The query parameters of `RegisteredDomainService.listDomainInvoices`. */
+export interface ListDomainInvoicesQuery {
+  page?: number;
+  pageSize?: number;
+}
+
+/** The query parameters of `RegisteredDomainService.listRegisteredDomains`. */
+export interface ListRegisteredDomainsQuery {
+  page?: number;
+  pageSize?: number;
+  states?: m.RegisteredDomainState[];
+  /** Substring match on the name. */
+  search?: string;
+  /** Renew-by within 30 days. */
+  expiringSoon?: boolean;
+  /** Has a hold, verification pending, failed renewal or pending transfer out. */
+  needsAttention?: boolean;
+}
+
+/** The query parameters of `RegistrarAdminService.getRegistrarBalance`. */
+export interface GetRegistrarBalanceQuery {
+  /** Empty = configured default provider. */
+  provider?: string;
+}
+
+/** The query parameters of `RegistrarAdminService.listAllDomainOrders`. */
+export interface ListAllDomainOrdersQuery {
+  page?: number;
+  pageSize?: number;
+  states?: m.DomainOrderState[];
+  organizationId?: string;
+}
+
+/** The query parameters of `RegistrarAdminService.listAllDomains`. */
+export interface ListAllDomainsQuery {
+  page?: number;
+  pageSize?: number;
+  states?: m.RegisteredDomainState[];
+  search?: string;
+  organizationId?: string;
+  holds?: m.DomainHold[];
+}
+
+/** The query parameters of `RegistrarAdminService.listTldOfferings`. */
+export interface ListTldOfferingsQuery {
+  page?: number;
+  pageSize?: number;
+  provider?: string;
+  search?: string;
+}
+
 /** The query parameters of `RoadmapService.listRoadmapFeatureRequestComments`. */
 export interface ListRoadmapFeatureRequestCommentsQuery {
   page?: number;
@@ -1332,6 +1426,42 @@ export class BackupService {
     options?: RequestOptions,
   ): Promise<m.SuccessResponse> {
     return this.client.call("POST", `/v1/virtual-machines/${p(vmId)}/backups/${p(backupId)}/restore`, { body }, options);
+  }
+}
+
+/** The NodeRings BlogSubscriptionService API. */
+export class BlogSubscriptionService {
+  /** @internal */
+  constructor(private readonly client: Transport) {}
+
+  /**
+   * Confirm an address with the token from the confirmation email.
+   *
+   * It calls `POST /v1/blog/subscriptions/confirm`.
+   */
+  confirmBlogSubscription(
+    body: m.ConfirmBlogSubscriptionRequest = {},
+    options?: RequestOptions,
+  ): Promise<m.ConfirmBlogSubscriptionResponse> {
+    return this.client.call("POST", "/v1/blog/subscriptions/confirm", { body }, options);
+  }
+
+  /**
+   * Start a subscription and send the confirmation email.
+   *
+   * It calls `POST /v1/blog/subscriptions`.
+   */
+  subscribeToBlog(body: m.SubscribeToBlogRequest = {}, options?: RequestOptions): Promise<m.SubscribeToBlogResponse> {
+    return this.client.call("POST", "/v1/blog/subscriptions", { body }, options);
+  }
+
+  /**
+   * Stop emails with the token from an unsubscribe link.
+   *
+   * It calls `POST /v1/blog/subscriptions/unsubscribe`.
+   */
+  unsubscribeFromBlog(body: m.UnsubscribeFromBlogRequest = {}, options?: RequestOptions): Promise<m.UnsubscribeFromBlogResponse> {
+    return this.client.call("POST", "/v1/blog/subscriptions/unsubscribe", { body }, options);
   }
 }
 
@@ -2097,6 +2227,228 @@ export class DNSSECService {
   /** Calls `GET /v1/dns/zones/{zoneId}/dnssec`. */
   getDnssec(zoneId: string, options?: RequestOptions): Promise<m.DNSSECInfo> {
     return this.client.call("GET", `/v1/dns/zones/${p(zoneId)}/dnssec`, {}, options);
+  }
+}
+
+/** The NodeRings DomainContactService API. */
+export class DomainContactService {
+  /** @internal */
+  constructor(private readonly client: Transport) {}
+
+  /** Calls `POST /v1/registrar/contacts`. */
+  createDomainContact(body: m.CreateDomainContactRequest = {}, options?: RequestOptions): Promise<m.DomainContact> {
+    return this.client.call("POST", "/v1/registrar/contacts", { body }, options);
+  }
+
+  /** Calls `DELETE /v1/registrar/contacts/{id}`. */
+  deleteDomainContact(id: string, options?: RequestOptions): Promise<m.SuccessResponse> {
+    return this.client.call("DELETE", `/v1/registrar/contacts/${p(id)}`, {}, options);
+  }
+
+  /**
+   * Per-country rules and base field specs for the client-side (zod) schema.
+   *
+   * It calls `GET /v1/registrar/contact-schema`.
+   */
+  getContactSchema(query: GetContactSchemaQuery = {}, options?: RequestOptions): Promise<m.GetContactSchemaResponse> {
+    return this.client.call("GET", "/v1/registrar/contact-schema", { query }, options);
+  }
+
+  /** Calls `GET /v1/registrar/contacts/{id}`. */
+  getDomainContact(id: string, options?: RequestOptions): Promise<m.DomainContact> {
+    return this.client.call("GET", `/v1/registrar/contacts/${p(id)}`, {}, options);
+  }
+
+  /** Calls `GET /v1/registrar/contacts`. */
+  listDomainContacts(query: ListDomainContactsQuery = {}, options?: RequestOptions): Promise<m.ListDomainContactsResponse> {
+    return this.client.call("GET", "/v1/registrar/contacts", { query }, options);
+  }
+
+  /**
+   * Every result of {@link listDomainContacts}, reading page after page.
+   *
+   * `query.page` is the first page (0 by default) and `query.pageSize` the page size (100 by default).
+   */
+  async *listDomainContactsAll(
+    query: ListDomainContactsQuery = {},
+    options?: RequestOptions,
+  ): AsyncGenerator<m.DomainContact, void, undefined> {
+    let page = query.page ?? 0;
+    const pageSize = query.pageSize && query.pageSize > 0 ? query.pageSize : 100;
+    let seen = 0;
+    for (;;) {
+      const res = await this.listDomainContacts({ ...query, page, pageSize }, options);
+      const items = res.contacts ?? [];
+      yield* items;
+      seen += items.length;
+      if (items.length < pageSize || (Number(res.totalCount ?? 0) > 0 && seen >= Number(res.totalCount))) return;
+      page++;
+    }
+  }
+
+  /** Calls `PUT /v1/registrar/contacts/{id}`. */
+  updateDomainContact(id: string, body: m.UpdateDomainContactBody = {}, options?: RequestOptions): Promise<m.UpdateDomainContactResponse> {
+    return this.client.call("PUT", `/v1/registrar/contacts/${p(id)}`, { body }, options);
+  }
+
+  /**
+   * Dry run for forms: errors, warnings and normalized values.
+   *
+   * It calls `POST /v1/registrar/contacts/validate`.
+   */
+  validateDomainContact(body: m.ValidateDomainContactRequest = {}, options?: RequestOptions): Promise<m.ValidateDomainContactResponse> {
+    return this.client.call("POST", "/v1/registrar/contacts/validate", { body }, options);
+  }
+}
+
+/** The NodeRings DomainOrderService API. */
+export class DomainOrderService {
+  /** @internal */
+  constructor(private readonly client: Transport) {}
+
+  /** Calls `POST /v1/registrar/orders/{id}/cancel`. */
+  cancelDomainOrder(id: string, body: m.CancelDomainOrderBody = {}, options?: RequestOptions): Promise<m.DomainOrder> {
+    return this.client.call("POST", `/v1/registrar/orders/${p(id)}/cancel`, { body }, options);
+  }
+
+  /**
+   * Authorize payment and start processing. May return requires_action + client_secret.
+   *
+   * It calls `POST /v1/registrar/orders/{id}/checkout`. An idempotency key is set when the body has none, so a retry cannot create a second resource.
+   */
+  checkoutDomainOrder(id: string, body: m.CheckoutDomainOrderBody = {}, options?: RequestOptions): Promise<m.CheckoutDomainOrderResponse> {
+    return this.client.call("POST", `/v1/registrar/orders/${p(id)}/checkout`, { body, idempotent: true }, options);
+  }
+
+  /**
+   * After 3-D Secure: re-reads the PaymentIntent from Stripe and continues.
+   *
+   * It calls `POST /v1/registrar/orders/{id}/confirm`.
+   */
+  confirmDomainOrder(id: string, body: m.ConfirmDomainOrderBody = {}, options?: RequestOptions): Promise<m.DomainOrder> {
+    return this.client.call("POST", `/v1/registrar/orders/${p(id)}/confirm`, { body }, options);
+  }
+
+  /** Calls `POST /v1/registrar/orders`. An idempotency key is set when the body has none, so a retry cannot create a second resource. */
+  createDomainOrder(body: m.CreateDomainOrderRequest = {}, options?: RequestOptions): Promise<m.DomainOrder> {
+    return this.client.call("POST", "/v1/registrar/orders", { body, idempotent: true }, options);
+  }
+
+  /** Calls `GET /v1/registrar/orders/{id}`. */
+  getDomainOrder(id: string, options?: RequestOptions): Promise<m.DomainOrder> {
+    return this.client.call("GET", `/v1/registrar/orders/${p(id)}`, {}, options);
+  }
+
+  /** Calls `GET /v1/registrar/orders`. */
+  listDomainOrders(query: ListDomainOrdersQuery = {}, options?: RequestOptions): Promise<m.ListDomainOrdersResponse> {
+    return this.client.call("GET", "/v1/registrar/orders", { query }, options);
+  }
+
+  /**
+   * Every result of {@link listDomainOrders}, reading page after page.
+   *
+   * `query.page` is the first page (0 by default) and `query.pageSize` the page size (100 by default).
+   */
+  async *listDomainOrdersAll(query: ListDomainOrdersQuery = {}, options?: RequestOptions): AsyncGenerator<m.DomainOrder, void, undefined> {
+    let page = query.page ?? 0;
+    const pageSize = query.pageSize && query.pageSize > 0 ? query.pageSize : 100;
+    let seen = 0;
+    for (;;) {
+      const res = await this.listDomainOrders({ ...query, page, pageSize }, options);
+      const items = res.orders ?? [];
+      yield* items;
+      seen += items.length;
+      if (items.length < pageSize || (Number(res.totalCount ?? 0) > 0 && seen >= Number(res.totalCount))) return;
+      page++;
+    }
+  }
+
+  /**
+   * Re-quote with live prices and tax (Stripe Tax).
+   *
+   * It calls `POST /v1/registrar/orders/{id}/price`.
+   */
+  priceDomainOrder(id: string, body: m.PriceDomainOrderBody = {}, options?: RequestOptions): Promise<m.DomainOrderQuote> {
+    return this.client.call("POST", `/v1/registrar/orders/${p(id)}/price`, { body }, options);
+  }
+
+  /**
+   * Items, years, privacy, auto-renew, contact and DNS choices.
+   *
+   * It calls `PATCH /v1/registrar/orders/{id}`.
+   */
+  updateDomainOrder(id: string, body: m.UpdateDomainOrderBody = {}, options?: RequestOptions): Promise<m.DomainOrder> {
+    return this.client.call("PATCH", `/v1/registrar/orders/${p(id)}`, { body }, options);
+  }
+}
+
+/** The NodeRings DomainSearchService API. */
+export class DomainSearchService {
+  /** @internal */
+  constructor(private readonly client: Transport) {}
+
+  /**
+   * Live, uncached availability (add-to-cart and checkout). Login required.
+   *
+   * It calls `POST /v1/registrar/check`.
+   */
+  checkDomains(body: m.CheckDomainsRequest = {}, options?: RequestOptions): Promise<m.CheckDomainsResponse> {
+    return this.client.call("POST", "/v1/registrar/check", { body }, options);
+  }
+
+  /**
+   * Whether names can be transferred in, with price and warnings.
+   *
+   * It calls `POST /v1/registrar/transfer-check`.
+   */
+  checkTransfer(body: m.CheckTransferRequest = {}, options?: RequestOptions): Promise<m.CheckTransferResponse> {
+    return this.client.call("POST", "/v1/registrar/transfer-check", { body }, options);
+  }
+
+  /**
+   * Contact fields a TLD needs for an operation (dynamic extension fields).
+   *
+   * It calls `GET /v1/registrar/tlds/{tld}/requirements`.
+   */
+  getTldRequirements(tld: string, query: GetTldRequirementsQuery = {}, options?: RequestOptions): Promise<m.GetTldRequirementsResponse> {
+    return this.client.call("GET", `/v1/registrar/tlds/${p(tld)}/requirements`, { query }, options);
+  }
+
+  /**
+   * Anonymous. Public TLD price list (registration, renewal, transfer, restore, privacy).
+   *
+   * It calls `GET /v1/registrar/tlds`.
+   */
+  listTldPrices(query: ListTldPricesQuery = {}, options?: RequestOptions): Promise<m.ListTldPricesResponse> {
+    return this.client.call("GET", "/v1/registrar/tlds", { query }, options);
+  }
+
+  /**
+   * Every result of {@link listTldPrices}, reading page after page.
+   *
+   * `query.page` is the first page (0 by default) and `query.pageSize` the page size (100 by default).
+   */
+  async *listTldPricesAll(query: ListTldPricesQuery = {}, options?: RequestOptions): AsyncGenerator<m.TldPrice, void, undefined> {
+    let page = query.page ?? 0;
+    const pageSize = query.pageSize && query.pageSize > 0 ? query.pageSize : 100;
+    let seen = 0;
+    for (;;) {
+      const res = await this.listTldPrices({ ...query, page, pageSize }, options);
+      const items = res.tlds ?? [];
+      yield* items;
+      seen += items.length;
+      if (items.length < pageSize || (Number(res.totalCount ?? 0) > 0 && seen >= Number(res.totalCount))) return;
+      page++;
+    }
+  }
+
+  /**
+   * Anonymous. Search a name, label or keywords; exact match first, then featured TLDs, then suggestions.
+   *
+   * It calls `POST /v1/registrar/search`.
+   */
+  searchDomains(body: m.SearchDomainsRequest = {}, options?: RequestOptions): Promise<m.SearchDomainsResponse> {
+    return this.client.call("POST", "/v1/registrar/search", { body }, options);
   }
 }
 
@@ -3321,6 +3673,18 @@ export class MarketplaceService {
   /** Calls `GET /v1/marketplace/providers/{providerId}`. */
   getProvider(providerId: string, options?: RequestOptions): Promise<m.GetProviderResponse> {
     return this.client.call("GET", `/v1/marketplace/providers/${p(providerId)}`, {}, options);
+  }
+
+  /**
+   * Platform-wide totals for the public homepage: Compute Instances and game
+   * servers provisioned, DNS zones and records hosted, live storefronts.
+   * Anonymous and cached for a few minutes; carries no tenant data. The
+   * frontend reads it once per build, not per page view.
+   *
+   * It calls `GET /v1/public/stats`.
+   */
+  getPublicPlatformStats(options?: RequestOptions): Promise<m.GetPublicPlatformStatsResponse> {
+    return this.client.call("GET", "/v1/public/stats", {}, options);
   }
 
   /** Calls `GET /v1/public/storefronts/{slug}`. */
@@ -5004,6 +5368,414 @@ export class RegionService {
   }
 }
 
+/** The NodeRings RegisteredDomainService API. */
+export class RegisteredDomainService {
+  /** @internal */
+  constructor(private readonly client: Transport) {}
+
+  /** Calls `POST /v1/registrar/domains/{name}/transfer-out/approve`. */
+  approveOutgoingTransfer(name: string, body: m.ApproveOutgoingTransferBody = {}, options?: RequestOptions): Promise<m.RegisteredDomain> {
+    return this.client.call("POST", `/v1/registrar/domains/${p(name)}/transfer-out/approve`, { body }, options);
+  }
+
+  /**
+   * Anonymous via the signed token from the approval email.
+   *
+   * It calls `POST /v1/registrar/registrant-changes/{token}`.
+   */
+  confirmRegistrantChange(
+    token: string,
+    body: m.ConfirmRegistrantChangeBody = {},
+    options?: RequestOptions,
+  ): Promise<m.ConfirmRegistrantChangeResponse> {
+    return this.client.call("POST", `/v1/registrar/registrant-changes/${p(token)}`, { body }, options);
+  }
+
+  /** Calls `DELETE /v1/registrar/domains/{name}/glue/{host}`. */
+  deleteDomainGlueRecord(name: string, host: string, options?: RequestOptions): Promise<m.SuccessResponse> {
+    return this.client.call("DELETE", `/v1/registrar/domains/${p(name)}/glue/${p(host)}`, {}, options);
+  }
+
+  /**
+   * Two steps: without confirmation_code a code is emailed to the org owners.
+   * POST (not DELETE) so the confirmation code and reauth token travel in the body,
+   * not in the URL.
+   *
+   * It calls `POST /v1/registrar/domains/{name}/delete`.
+   */
+  deleteRegisteredDomain(
+    name: string,
+    body: m.DeleteRegisteredDomainBody = {},
+    options?: RequestOptions,
+  ): Promise<m.DeleteRegisteredDomainResponse> {
+    return this.client.call("POST", `/v1/registrar/domains/${p(name)}/delete`, { body }, options);
+  }
+
+  /**
+   * POST so the reauth token travels in the body. Sensitive response.
+   *
+   * It calls `POST /v1/registrar/domains/{name}/auth-code`.
+   */
+  getDomainAuthCode(name: string, body: m.GetDomainAuthCodeBody = {}, options?: RequestOptions): Promise<m.GetDomainAuthCodeResponse> {
+    return this.client.call("POST", `/v1/registrar/domains/${p(name)}/auth-code`, { body }, options);
+  }
+
+  /** Calls `GET /v1/registrar/domains/{name}`. */
+  getRegisteredDomain(name: string, options?: RequestOptions): Promise<m.RegisteredDomain> {
+    return this.client.call("GET", `/v1/registrar/domains/${p(name)}`, {}, options);
+  }
+
+  /** Calls `GET /v1/registrar/domains/{name}/events`. */
+  listDomainEvents(name: string, query: ListDomainEventsQuery = {}, options?: RequestOptions): Promise<m.ListDomainEventsResponse> {
+    return this.client.call("GET", `/v1/registrar/domains/${p(name)}/events`, { query }, options);
+  }
+
+  /**
+   * Every result of {@link listDomainEvents}, reading page after page.
+   *
+   * `query.page` is the first page (0 by default) and `query.pageSize` the page size (100 by default).
+   */
+  async *listDomainEventsAll(
+    name: string,
+    query: ListDomainEventsQuery = {},
+    options?: RequestOptions,
+  ): AsyncGenerator<m.DomainEvent, void, undefined> {
+    let page = query.page ?? 0;
+    const pageSize = query.pageSize && query.pageSize > 0 ? query.pageSize : 100;
+    let seen = 0;
+    for (;;) {
+      const res = await this.listDomainEvents(name, { ...query, page, pageSize }, options);
+      const items = res.events ?? [];
+      yield* items;
+      seen += items.length;
+      if (items.length < pageSize || (Number(res.totalCount ?? 0) > 0 && seen >= Number(res.totalCount))) return;
+      page++;
+    }
+  }
+
+  /** Calls `GET /v1/registrar/domains/{name}/glue`. */
+  listDomainGlueRecords(name: string, options?: RequestOptions): Promise<m.ListDomainGlueRecordsResponse> {
+    return this.client.call("GET", `/v1/registrar/domains/${p(name)}/glue`, {}, options);
+  }
+
+  /**
+   * Billing tab: paid invoices covering the domain (checkout orders and
+   * automatic renewals, which have no order). Newest first.
+   *
+   * It calls `GET /v1/registrar/domains/{name}/invoices`.
+   */
+  listDomainInvoices(name: string, query: ListDomainInvoicesQuery = {}, options?: RequestOptions): Promise<m.ListDomainInvoicesResponse> {
+    return this.client.call("GET", `/v1/registrar/domains/${p(name)}/invoices`, { query }, options);
+  }
+
+  /**
+   * Every result of {@link listDomainInvoices}, reading page after page.
+   *
+   * `query.page` is the first page (0 by default) and `query.pageSize` the page size (100 by default).
+   */
+  async *listDomainInvoicesAll(
+    name: string,
+    query: ListDomainInvoicesQuery = {},
+    options?: RequestOptions,
+  ): AsyncGenerator<m.DomainInvoice, void, undefined> {
+    let page = query.page ?? 0;
+    const pageSize = query.pageSize && query.pageSize > 0 ? query.pageSize : 100;
+    let seen = 0;
+    for (;;) {
+      const res = await this.listDomainInvoices(name, { ...query, page, pageSize }, options);
+      const items = res.invoices ?? [];
+      yield* items;
+      seen += items.length;
+      if (items.length < pageSize || (Number(res.totalCount ?? 0) > 0 && seen >= Number(res.totalCount))) return;
+      page++;
+    }
+  }
+
+  /** Calls `GET /v1/registrar/domains`. */
+  listRegisteredDomains(query: ListRegisteredDomainsQuery = {}, options?: RequestOptions): Promise<m.ListRegisteredDomainsResponse> {
+    return this.client.call("GET", "/v1/registrar/domains", { query }, options);
+  }
+
+  /**
+   * Every result of {@link listRegisteredDomains}, reading page after page.
+   *
+   * `query.page` is the first page (0 by default) and `query.pageSize` the page size (100 by default).
+   */
+  async *listRegisteredDomainsAll(
+    query: ListRegisteredDomainsQuery = {},
+    options?: RequestOptions,
+  ): AsyncGenerator<m.RegisteredDomain, void, undefined> {
+    let page = query.page ?? 0;
+    const pageSize = query.pageSize && query.pageSize > 0 ? query.pageSize : 100;
+    let seen = 0;
+    for (;;) {
+      const res = await this.listRegisteredDomains({ ...query, page, pageSize }, options);
+      const items = res.domains ?? [];
+      yield* items;
+      seen += items.length;
+      if (items.length < pageSize || (Number(res.totalCount ?? 0) > 0 && seen >= Number(res.totalCount))) return;
+      page++;
+    }
+  }
+
+  /**
+   * Creates a renew order (checkout path, 3-D Secure possible).
+   *
+   * It calls `POST /v1/registrar/domains/{name}/renew`. An idempotency key is set when the body has none, so a retry cannot create a second resource.
+   */
+  renewDomain(name: string, body: m.RenewDomainBody = {}, options?: RequestOptions): Promise<m.DomainOrder> {
+    return this.client.call("POST", `/v1/registrar/domains/${p(name)}/renew`, { body, idempotent: true }, options);
+  }
+
+  /** Calls `POST /v1/registrar/domains/{name}/verification/resend`. */
+  resendRegistrantVerification(
+    name: string,
+    body: m.ResendRegistrantVerificationBody = {},
+    options?: RequestOptions,
+  ): Promise<m.ResendRegistrantVerificationResponse> {
+    return this.client.call("POST", `/v1/registrar/domains/${p(name)}/verification/resend`, { body }, options);
+  }
+
+  /** Calls `POST /v1/registrar/domains/{name}/auth-code/reset`. */
+  resetDomainAuthCode(name: string, body: m.ResetDomainAuthCodeBody = {}, options?: RequestOptions): Promise<m.GetDomainAuthCodeResponse> {
+    return this.client.call("POST", `/v1/registrar/domains/${p(name)}/auth-code/reset`, { body }, options);
+  }
+
+  /**
+   * Creates a restore order.
+   *
+   * It calls `POST /v1/registrar/domains/{name}/restore`. An idempotency key is set when the body has none, so a retry cannot create a second resource.
+   */
+  restoreDomain(name: string, body: m.RestoreDomainBody = {}, options?: RequestOptions): Promise<m.DomainOrder> {
+    return this.client.call("POST", `/v1/registrar/domains/${p(name)}/restore`, { body, idempotent: true }, options);
+  }
+
+  /**
+   * Resubmits a failed incoming transfer with a corrected auth code (restarts
+   * the registry operation). Only while the order still holds the payment for
+   * the item; otherwise TRANSFER_NEW_ORDER_REQUIRED.
+   *
+   * It calls `POST /v1/registrar/order-items/{orderItemId}/retry-transfer`.
+   */
+  retryDomainTransfer(orderItemId: string, body: m.RetryDomainTransferBody = {}, options?: RequestOptions): Promise<m.DomainOrder> {
+    return this.client.call("POST", `/v1/registrar/order-items/${p(orderItemId)}/retry-transfer`, { body }, options);
+  }
+
+  /** Calls `PUT /v1/registrar/domains/{name}/auto-renew`. */
+  setDomainAutoRenew(name: string, body: m.SetDomainAutoRenewBody = {}, options?: RequestOptions): Promise<m.RegisteredDomain> {
+    return this.client.call("PUT", `/v1/registrar/domains/${p(name)}/auto-renew`, { body }, options);
+  }
+
+  /**
+   * Mode + custom keys.
+   *
+   * It calls `PUT /v1/registrar/domains/{name}/dnssec`.
+   */
+  setDomainDnssec(name: string, body: m.SetDomainDNSSECBody = {}, options?: RequestOptions): Promise<m.RegisteredDomain> {
+    return this.client.call("PUT", `/v1/registrar/domains/${p(name)}/dnssec`, { body }, options);
+  }
+
+  /** Calls `PUT /v1/registrar/domains/{name}/nameservers`. */
+  setDomainNameservers(name: string, body: m.SetDomainNameserversBody = {}, options?: RequestOptions): Promise<m.RegisteredDomain> {
+    return this.client.call("PUT", `/v1/registrar/domains/${p(name)}/nameservers`, { body }, options);
+  }
+
+  /**
+   * Enabling may create a privacy order to pay (order_id in the response).
+   *
+   * It calls `PUT /v1/registrar/domains/{name}/privacy`. An idempotency key is set when the body has none, so a retry cannot create a second resource.
+   */
+  setDomainPrivacy(name: string, body: m.SetDomainPrivacyBody = {}, options?: RequestOptions): Promise<m.SetDomainPrivacyResponse> {
+    return this.client.call("PUT", `/v1/registrar/domains/${p(name)}/privacy`, { body, idempotent: true }, options);
+  }
+
+  /**
+   * Unlocking requires a step-up reauth_token.
+   *
+   * It calls `PUT /v1/registrar/domains/{name}/lock`.
+   */
+  setDomainTransferLock(name: string, body: m.SetDomainTransferLockBody = {}, options?: RequestOptions): Promise<m.RegisteredDomain> {
+    return this.client.call("PUT", `/v1/registrar/domains/${p(name)}/lock`, { body }, options);
+  }
+
+  /**
+   * May start the change-of-registrant flow.
+   *
+   * It calls `PUT /v1/registrar/domains/{name}/contacts`.
+   */
+  updateDomainContacts(
+    name: string,
+    body: m.UpdateDomainContactsBody = {},
+    options?: RequestOptions,
+  ): Promise<m.UpdateDomainContactsResponse> {
+    return this.client.call("PUT", `/v1/registrar/domains/${p(name)}/contacts`, { body }, options);
+  }
+
+  /** Calls `PUT /v1/registrar/domains/{name}/glue/{host}`. */
+  upsertDomainGlueRecord(
+    name: string,
+    host: string,
+    body: m.UpsertDomainGlueRecordBody = {},
+    options?: RequestOptions,
+  ): Promise<m.DomainGlueRecord> {
+    return this.client.call("PUT", `/v1/registrar/domains/${p(name)}/glue/${p(host)}`, { body }, options);
+  }
+}
+
+/** The NodeRings RegistrarAdminService API. */
+export class RegistrarAdminService {
+  /** @internal */
+  constructor(private readonly client: Transport) {}
+
+  /** Calls `POST /v1/registrar/admin/domains/{name}/holds`. */
+  addDomainHold(name: string, body: m.AddDomainHoldBody = {}, options?: RequestOptions): Promise<m.AdminRegisteredDomain> {
+    return this.client.call("POST", `/v1/registrar/admin/domains/${p(name)}/holds`, { body }, options);
+  }
+
+  /** Calls `GET /v1/registrar/admin/balance`. */
+  getRegistrarBalance(query: GetRegistrarBalanceQuery = {}, options?: RequestOptions): Promise<m.GetRegistrarBalanceResponse> {
+    return this.client.call("GET", "/v1/registrar/admin/balance", { query }, options);
+  }
+
+  /** Calls `GET /v1/registrar/admin/orders`. */
+  listAllDomainOrders(query: ListAllDomainOrdersQuery = {}, options?: RequestOptions): Promise<m.ListAllDomainOrdersResponse> {
+    return this.client.call("GET", "/v1/registrar/admin/orders", { query }, options);
+  }
+
+  /**
+   * Every result of {@link listAllDomainOrders}, reading page after page.
+   *
+   * `query.page` is the first page (0 by default) and `query.pageSize` the page size (100 by default).
+   */
+  async *listAllDomainOrdersAll(
+    query: ListAllDomainOrdersQuery = {},
+    options?: RequestOptions,
+  ): AsyncGenerator<m.AdminDomainOrder, void, undefined> {
+    let page = query.page ?? 0;
+    const pageSize = query.pageSize && query.pageSize > 0 ? query.pageSize : 100;
+    let seen = 0;
+    for (;;) {
+      const res = await this.listAllDomainOrders({ ...query, page, pageSize }, options);
+      const items = res.orders ?? [];
+      yield* items;
+      seen += items.length;
+      if (items.length < pageSize || (Number(res.totalCount ?? 0) > 0 && seen >= Number(res.totalCount))) return;
+      page++;
+    }
+  }
+
+  /** Calls `GET /v1/registrar/admin/domains`. */
+  listAllDomains(query: ListAllDomainsQuery = {}, options?: RequestOptions): Promise<m.ListAllDomainsResponse> {
+    return this.client.call("GET", "/v1/registrar/admin/domains", { query }, options);
+  }
+
+  /**
+   * Every result of {@link listAllDomains}, reading page after page.
+   *
+   * `query.page` is the first page (0 by default) and `query.pageSize` the page size (100 by default).
+   */
+  async *listAllDomainsAll(
+    query: ListAllDomainsQuery = {},
+    options?: RequestOptions,
+  ): AsyncGenerator<m.AdminRegisteredDomain, void, undefined> {
+    let page = query.page ?? 0;
+    const pageSize = query.pageSize && query.pageSize > 0 ? query.pageSize : 100;
+    let seen = 0;
+    for (;;) {
+      const res = await this.listAllDomains({ ...query, page, pageSize }, options);
+      const items = res.domains ?? [];
+      yield* items;
+      seen += items.length;
+      if (items.length < pageSize || (Number(res.totalCount ?? 0) > 0 && seen >= Number(res.totalCount))) return;
+      page++;
+    }
+  }
+
+  /** Calls `GET /v1/registrar/admin/tlds`. */
+  listTldOfferings(query: ListTldOfferingsQuery = {}, options?: RequestOptions): Promise<m.ListTldOfferingsResponse> {
+    return this.client.call("GET", "/v1/registrar/admin/tlds", { query }, options);
+  }
+
+  /**
+   * Every result of {@link listTldOfferings}, reading page after page.
+   *
+   * `query.page` is the first page (0 by default) and `query.pageSize` the page size (100 by default).
+   */
+  async *listTldOfferingsAll(query: ListTldOfferingsQuery = {}, options?: RequestOptions): AsyncGenerator<m.TldOffering, void, undefined> {
+    let page = query.page ?? 0;
+    const pageSize = query.pageSize && query.pageSize > 0 ? query.pageSize : 100;
+    let seen = 0;
+    for (;;) {
+      const res = await this.listTldOfferings({ ...query, page, pageSize }, options);
+      const items = res.offerings ?? [];
+      yield* items;
+      seen += items.length;
+      if (items.length < pageSize || (Number(res.totalCount ?? 0) > 0 && seen >= Number(res.totalCount))) return;
+      page++;
+    }
+  }
+
+  /** Calls `POST /v1/registrar/admin/domains/{name}/move`. */
+  moveDomainToOrganization(
+    name: string,
+    body: m.MoveDomainToOrganizationBody = {},
+    options?: RequestOptions,
+  ): Promise<m.AdminRegisteredDomain> {
+    return this.client.call("POST", `/v1/registrar/admin/domains/${p(name)}/move`, { body }, options);
+  }
+
+  /** Calls `POST /v1/registrar/admin/domains/{name}/holds/remove`. */
+  removeDomainHold(name: string, body: m.RemoveDomainHoldBody = {}, options?: RequestOptions): Promise<m.AdminRegisteredDomain> {
+    return this.client.call("POST", `/v1/registrar/admin/domains/${p(name)}/holds/remove`, { body }, options);
+  }
+
+  /** Calls `POST /v1/registrar/admin/operations/retry`. */
+  retryRegistrarOperation(body: m.RetryRegistrarOperationRequest = {}, options?: RequestOptions): Promise<m.SuccessResponse> {
+    return this.client.call("POST", "/v1/registrar/admin/operations/retry", { body }, options);
+  }
+
+  /**
+   * Approve or decline an order in in_review.
+   *
+   * It calls `POST /v1/registrar/admin/orders/{id}/review`.
+   */
+  reviewDomainOrder(id: string, body: m.ReviewDomainOrderBody = {}, options?: RequestOptions): Promise<m.AdminDomainOrder> {
+    return this.client.call("POST", `/v1/registrar/admin/orders/${p(id)}/review`, { body }, options);
+  }
+
+  /**
+   * Registry clientHold (suspends resolution).
+   *
+   * It calls `PUT /v1/registrar/admin/domains/{name}/client-hold`.
+   */
+  setClientHold(name: string, body: m.SetClientHoldBody = {}, options?: RequestOptions): Promise<m.AdminRegisteredDomain> {
+    return this.client.call("PUT", `/v1/registrar/admin/domains/${p(name)}/client-hold`, { body }, options);
+  }
+
+  /**
+   * Enable/disable, feature, block, override price.
+   *
+   * It calls `PUT /v1/registrar/admin/tlds/{tld}`.
+   */
+  setTldOffering(tld: string, body: m.SetTldOfferingBody = {}, options?: RequestOptions): Promise<m.TldOffering> {
+    return this.client.call("PUT", `/v1/registrar/admin/tlds/${p(tld)}`, { body }, options);
+  }
+
+  /** Calls `POST /v1/registrar/admin/domains/{name}/sync`. */
+  syncDomain(name: string, body: m.SyncDomainBody = {}, options?: RequestOptions): Promise<m.AdminRegisteredDomain> {
+    return this.client.call("POST", `/v1/registrar/admin/domains/${p(name)}/sync`, { body }, options);
+  }
+
+  /**
+   * Queue registrar_catalog_sync now (it also runs daily at 03:30 UTC).
+   *
+   * It calls `POST /v1/registrar/admin/tlds/sync`.
+   */
+  syncTldCatalog(body: m.SyncTldCatalogRequest = {}, options?: RequestOptions): Promise<m.SyncTldCatalogResponse> {
+    return this.client.call("POST", "/v1/registrar/admin/tlds/sync", { body }, options);
+  }
+}
+
 /** The NodeRings RoadmapService API. */
 export class RoadmapService {
   /** @internal */
@@ -5770,6 +6542,18 @@ export class UserService {
     return this.client.call("POST", "/v1/auth/logout", { body }, options);
   }
 
+  /**
+   * Step-up re-authentication: re-checks the password and/or the 2FA code and
+   * returns a 10-minute token bound to the session. Required by sensitive actions
+   * (domain auth code, transfer unlock, registrant change, domain delete).
+   * Service accounts cannot obtain it.
+   *
+   * It calls `POST /v1/auth/reauthenticate`.
+   */
+  reauthenticateUser(body: m.ReauthenticateUserRequest = {}, options?: RequestOptions): Promise<m.ReauthenticateUserResponse> {
+    return this.client.call("POST", "/v1/auth/reauthenticate", { body }, options);
+  }
+
   /** Calls `POST /v1/auth/mfa/backup-codes/regenerate`. */
   regenerateMfaBackupCodes(
     body: m.RegenerateMFABackupCodesRequest = {},
@@ -6014,6 +6798,8 @@ export abstract class Services {
   readonly agent: AgentService;
   /** The BackupService API. */
   readonly backup: BackupService;
+  /** The BlogSubscriptionService API. */
+  readonly blogSubscription: BlogSubscriptionService;
   /** The BusinessMonitoringService API. */
   readonly businessMonitoring: BusinessMonitoringService;
   /** The ChatService API. */
@@ -6036,6 +6822,12 @@ export abstract class Services {
   readonly dnsZone: DNSZoneService;
   /** The DnssecService API. */
   readonly dnssec: DNSSECService;
+  /** The DomainContactService API. */
+  readonly domainContact: DomainContactService;
+  /** The DomainOrderService API. */
+  readonly domainOrder: DomainOrderService;
+  /** The DomainSearchService API. */
+  readonly domainSearch: DomainSearchService;
   /** The DomainService API. */
   readonly domain: DomainService;
   /** The EnvironmentVariableService API. */
@@ -6122,6 +6914,10 @@ export abstract class Services {
   readonly refund: RefundService;
   /** The RegionService API. */
   readonly region: RegionService;
+  /** The RegisteredDomainService API. */
+  readonly registeredDomain: RegisteredDomainService;
+  /** The RegistrarAdminService API. */
+  readonly registrarAdmin: RegistrarAdminService;
   /** The RoadmapService API. */
   readonly roadmap: RoadmapService;
   /** The RoleService API. */
@@ -6152,6 +6948,7 @@ export abstract class Services {
     this.addon = new AddonService(transport);
     this.agent = new AgentService(transport);
     this.backup = new BackupService(transport);
+    this.blogSubscription = new BlogSubscriptionService(transport);
     this.businessMonitoring = new BusinessMonitoringService(transport);
     this.chat = new ChatService(transport);
     this.clientDashboard = new ClientDashboardService(transport);
@@ -6163,6 +6960,9 @@ export abstract class Services {
     this.dnsRecord = new DNSRecordService(transport);
     this.dnsZone = new DNSZoneService(transport);
     this.dnssec = new DNSSECService(transport);
+    this.domainContact = new DomainContactService(transport);
+    this.domainOrder = new DomainOrderService(transport);
+    this.domainSearch = new DomainSearchService(transport);
     this.domain = new DomainService(transport);
     this.environmentVariable = new EnvironmentVariableService(transport);
     this.exchangeRate = new ExchangeRateService(transport);
@@ -6206,6 +7006,8 @@ export abstract class Services {
     this.providerTicketNotification = new ProviderTicketNotificationService(transport);
     this.refund = new RefundService(transport);
     this.region = new RegionService(transport);
+    this.registeredDomain = new RegisteredDomainService(transport);
+    this.registrarAdmin = new RegistrarAdminService(transport);
     this.roadmap = new RoadmapService(transport);
     this.role = new RoleService(transport);
     this.sshKey = new SSHKeyService(transport);
