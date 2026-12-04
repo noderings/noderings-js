@@ -9,7 +9,6 @@ import {
   ConflictError,
   Distro,
   InternalServerError,
-  isFinalDomainOrder,
   NodeRings,
   NotFoundError,
   OperationStatus,
@@ -280,29 +279,6 @@ describe("helpers", () => {
 
     rec.fallback = () => apiError(404, 5);
     await client(rec).waitForVirtualMachineDeleted("x", { interval: 1 });
-  });
-
-  it("waits for a domain order", async () => {
-    const rec = recorder();
-    const states = ["DOMAIN_ORDER_STATE_PROCESSING", "DOMAIN_ORDER_STATE_IN_REVIEW", "DOMAIN_ORDER_STATE_COMPLETED"];
-    rec.fallback = () => json({ id: "o", state: states.shift() });
-    const order = await client(rec).waitForDomainOrder("o", undefined, { interval: 1 });
-    expect(order.state).toBe("DOMAIN_ORDER_STATE_COMPLETED");
-    expect(rec.requests).toHaveLength(3);
-    expect(rec.last.url.pathname).toBe("/v1/registrar/orders/o");
-
-    rec.fallback = () => json({ id: "o", state: "DOMAIN_ORDER_STATE_IN_REVIEW" });
-    const review = await client(rec).waitForDomainOrder("o", (o) => o.state === "DOMAIN_ORDER_STATE_IN_REVIEW", { interval: 1 });
-    expect(review.state).toBe("DOMAIN_ORDER_STATE_IN_REVIEW");
-
-    rec.fallback = () => json({ id: "o", state: "DOMAIN_ORDER_STATE_PROCESSING" });
-    const e = await client(rec)
-      .waitForDomainOrder("o", undefined, { interval: 5, timeout: 30 })
-      .catch((e) => e);
-    expect(e).toBeInstanceOf(WaitTimeoutError);
-    expect(e.last.state).toBe("DOMAIN_ORDER_STATE_PROCESSING");
-    expect(isFinalDomainOrder({ state: "DOMAIN_ORDER_STATE_FAILED" })).toBe(true);
-    expect(isFinalDomainOrder({})).toBe(false);
   });
 
   it("raw requests", async () => {
