@@ -58,7 +58,7 @@ describe("generated operations", () => {
     const excluded = new Set(["WebhookService", "EnforcementService"]);
     const want = [...byId.values()].filter((o) => !excluded.has(o.op.tags?.[0] ?? "")).map((o) => o.op.operationId);
     expect(OPERATIONS.map((o) => o[2]).sort()).toEqual(want.sort());
-    expect(OPERATIONS).toHaveLength(485);
+    expect(OPERATIONS).toHaveLength(545);
   });
 
   it.each(OPERATIONS)("%s.%s (%s)", async (service, method, operationId) => {

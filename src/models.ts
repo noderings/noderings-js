@@ -185,6 +185,87 @@ export interface DisableDNSSECBody {
 /** The API's DnssecServiceEnableDnssecBody object. */
 export interface EnableDNSSECBody {}
 
+/** The API's DomainContactServiceUpdateDomainContactBody object. */
+export interface UpdateDomainContactBody {
+  /** Writable contact fields. ASCII only in v1; the server normalizes and validates. */
+  contact?: DomainContactInput;
+  tlds?: string[];
+}
+
+/** The API's DomainOrderServiceCancelDomainOrderBody object. */
+export interface CancelDomainOrderBody {
+  reason?: string;
+}
+
+/**
+ * CheckoutDomainOrder errors carry a google.rpc.ErrorInfo detail (Domain is
+ * the API error domain) with a stable reason the frontend maps:
+ *   CARD_DECLINED (FailedPrecondition): the card was declined; try another card (new attempt).
+ *   QUOTE_EXPIRED (FailedPrecondition): re-price the order (PriceDomainOrder) and try again.
+ *   PRICE_CHANGED (FailedPrecondition): a live price changed; re-price and review.
+ *   NAME_UNAVAILABLE (FailedPrecondition): an item is no longer available; metadata "domain" names it.
+ *   BILLING_ADDRESS_REQUIRED (FailedPrecondition): save a billing address first.
+ *   EVIDENCE_CONFIRMATION_REQUIRED (FailedPrecondition): billing country matches neither card
+ *     nor IP; resend with confirm_billing_country and evidence_country.
+ *   IN_REVIEW: not an error; the response state is IN_REVIEW (manual review, card authorized).
+ *   REQUIRES_PORTAL_VERIFICATION (FailedPrecondition): 3-D Secure needed but the caller is
+ *     non-interactive (API token, CLI, Terraform, MCP); metadata "portal_url" is the link.
+ * Other FailedPrecondition reasons: TERMS_NOT_ACCEPTED, MIT_CONSENT_REQUIRED,
+ * CONTACT_REQUIRED, PURCHASE_BLOCKED, EMAIL_NOT_VERIFIED, REGISTRAR_UNAVAILABLE;
+ * ResourceExhausted: ORDER_LIMIT.
+ */
+export interface CheckoutDomainOrderBody {
+  /** Must equal the current terms version (no implicit acceptance). */
+  acceptTermsVersion?: string;
+  /** Customer confirmed a billing country that matches neither card nor IP. */
+  confirmBillingCountry?: boolean;
+  /** Second proof of country when confirm_billing_country is set (ISO 3166-1 alpha-2). */
+  evidenceCountry?: string;
+  idempotencyKey?: string;
+  /** Consent to merchant-initiated renewal charges. */
+  mitConsent?: boolean;
+  /** Card to charge. Domains are card-only: account credit and coupons never apply. */
+  paymentMethodId?: string;
+}
+
+/** The API's DomainOrderServiceConfirmDomainOrderBody object. */
+export interface ConfirmDomainOrderBody {
+  paymentIntentId?: string;
+}
+
+/** The API's DomainOrderServicePriceDomainOrderBody object. */
+export interface PriceDomainOrderBody {
+  /**
+   * Customer confirmed a billing country that matches neither card nor IP
+   * (send when the quote had billing_country_confirmation_required).
+   */
+  confirmBillingCountry?: boolean;
+  /**
+   * Second proof of country with confirm_billing_country (ISO 3166-1 alpha-2,
+   * e.g. the phone number's country). Must equal the billing country.
+   */
+  evidenceCountry?: string;
+  /** Card to quote with (its country is tax location evidence). Empty = default card. */
+  paymentMethodId?: string;
+}
+
+/** The API's DomainOrderServiceUpdateDomainOrderBody object. */
+export interface UpdateDomainOrderBody {
+  /** Items to add. */
+  addItems?: DomainOrderItemInput[];
+  /** Registrant contact for every item. */
+  contactId?: string;
+  /** Changes to existing items. */
+  itemUpdates?: DomainOrderItemUpdate[];
+  nameservers?: string[];
+  /**
+   * - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+   *  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+   */
+  nsMode?: DomainNsMode;
+  removeItemIds?: string[];
+}
+
 /** The API's EnforcementServiceBanOrganizationBody object. */
 export interface BanOrganizationBody {
   message?: string;
@@ -676,6 +757,180 @@ export interface UpdateProviderReviewReplyBody {
   replyMessage?: string;
 }
 
+/** The API's RegisteredDomainServiceApproveOutgoingTransferBody object. */
+export interface ApproveOutgoingTransferBody {}
+
+/** The API's RegisteredDomainServiceConfirmRegistrantChangeBody object. */
+export interface ConfirmRegistrantChangeBody {
+  approve?: boolean;
+}
+
+/** The API's RegisteredDomainServiceDeleteRegisteredDomainBody object. */
+export interface DeleteRegisteredDomainBody {
+  /** Typed confirmation: must equal name. */
+  confirmName?: string;
+  /** Code emailed to the org owners (30 min). Empty = send a code. */
+  confirmationCode?: string;
+  reauthToken?: string;
+}
+
+/** The API's RegisteredDomainServiceGetDomainAuthCodeBody object. */
+export interface GetDomainAuthCodeBody {
+  /** Step-up token from ReauthenticateUser (10 minutes). */
+  reauthToken?: string;
+}
+
+/** The API's RegisteredDomainServiceRenewDomainBody object. */
+export interface RenewDomainBody {
+  idempotencyKey?: string;
+  years?: number;
+}
+
+/** The API's RegisteredDomainServiceResendRegistrantVerificationBody object. */
+export interface ResendRegistrantVerificationBody {}
+
+/** The API's RegisteredDomainServiceResetDomainAuthCodeBody object. */
+export interface ResetDomainAuthCodeBody {
+  reauthToken?: string;
+}
+
+/** The API's RegisteredDomainServiceRestoreDomainBody object. */
+export interface RestoreDomainBody {
+  idempotencyKey?: string;
+}
+
+/** The API's RegisteredDomainServiceRetryDomainTransferBody object. */
+export interface RetryDomainTransferBody {
+  authCode?: string;
+}
+
+/** The API's RegisteredDomainServiceSetDomainAutoRenewBody object. */
+export interface SetDomainAutoRenewBody {
+  autoRenew?: boolean;
+  /** Required when turning auto-renew on. */
+  mitConsent?: boolean;
+  /** Card for this domain's renewals (empty = org default card). */
+  paymentMethodId?: string;
+  whoisPrivacyAutoRenew?: boolean;
+}
+
+/** The API's RegisteredDomainServiceSetDomainDnssecBody object. */
+export interface SetDomainDNSSECBody {
+  /** CUSTOM mode: DNSKEY records (or ds_records where supported). */
+  dnskeys?: DomainDnskeyRecord[];
+  dsRecords?: DomainDSRecord[];
+  /**
+   * - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.
+   *  - DOMAIN_DNSSEC_MODE_CUSTOM: Customer-supplied DNSKEY/DS records (custom nameservers).
+   */
+  mode?: DomainDNSSECMode;
+}
+
+/** The API's RegisteredDomainServiceSetDomainNameserversBody object. */
+export interface SetDomainNameserversBody {
+  /** Custom nameservers (2-13) when ns_mode is CUSTOM. */
+  nameservers?: string[];
+  /**
+   * - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+   *  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+   */
+  nsMode?: DomainNsMode;
+}
+
+/** The API's RegisteredDomainServiceSetDomainPrivacyBody object. */
+export interface SetDomainPrivacyBody {
+  enabled?: boolean;
+  /** Idempotency key for the privacy order created when enabling needs payment. */
+  idempotencyKey?: string;
+}
+
+/** The API's RegisteredDomainServiceSetDomainTransferLockBody object. */
+export interface SetDomainTransferLockBody {
+  locked?: boolean;
+  /** Step-up token from ReauthenticateUser; required to unlock. */
+  reauthToken?: string;
+}
+
+/** The API's RegisteredDomainServiceUpdateDomainContactsBody object. */
+export interface UpdateDomainContactsBody {
+  adminContactId?: string;
+  /** Required for a registrant change. */
+  reauthToken?: string;
+  registrantContactId?: string;
+  /** ICANN Transfer Policy opt-out of the 60-day lock after a registrant change. */
+  skipTransferLock?: boolean;
+  techContactId?: string;
+}
+
+/** The API's RegisteredDomainServiceUpsertDomainGlueRecordBody object. */
+export interface UpsertDomainGlueRecordBody {
+  ipv4?: string[];
+  ipv6?: string[];
+}
+
+/** The API's RegistrarAdminServiceAddDomainHoldBody object. */
+export interface AddDomainHoldBody {
+  /** Holds sit beside the state; any hold blocks risky mutations. */
+  hold?: DomainHold;
+  reason?: string;
+}
+
+/** The API's RegistrarAdminServiceMoveDomainToOrganizationBody object. */
+export interface MoveDomainToOrganizationBody {
+  /** Reference to both owners' written consent. */
+  reason?: string;
+  targetOrganizationId?: string;
+}
+
+/** The API's RegistrarAdminServiceRemoveDomainHoldBody object. */
+export interface RemoveDomainHoldBody {
+  /** Holds sit beside the state; any hold blocks risky mutations. */
+  hold?: DomainHold;
+  reason?: string;
+}
+
+/** The API's RegistrarAdminServiceReviewDomainOrderBody object. */
+export interface ReviewDomainOrderBody {
+  approve?: boolean;
+  reason?: string;
+}
+
+/** The API's RegistrarAdminServiceSetClientHoldBody object. */
+export interface SetClientHoldBody {
+  enabled?: boolean;
+  reason?: string;
+}
+
+/** The API's RegistrarAdminServiceSetTldOfferingBody object. */
+export interface SetTldOfferingBody {
+  blocked?: boolean;
+  blockedReason?: string;
+  /** Grouping for "Show more extensions" in search and the pricing page (§8.2). */
+  category?: TldCategory;
+  displayOrder?: number;
+  /**
+   * Who may register under a TLD (§8.2).
+   *
+   *  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+   */
+  eligibility?: TldEligibility;
+  eligibilityNote?: string;
+  /** Replaces the list when eligibility is RESIDENTS_ONLY. */
+  eligibleCountries?: string[];
+  enabled?: boolean;
+  featured?: boolean;
+  /** Manual sell price / markup override; null clears it. */
+  priceOverride?: Record<string, unknown>;
+  provider?: string;
+  reason?: string;
+  riskNote?: string;
+  /** - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout. */
+  riskTier?: TldRiskTier;
+}
+
+/** The API's RegistrarAdminServiceSyncDomainBody object. */
+export interface SyncDomainBody {}
+
 /** The API's RoadmapServiceCreateRoadmapFeatureRequestCommentBody object. */
 export interface CreateRoadmapFeatureRequestCommentBody {
   body?: string;
@@ -1132,6 +1387,25 @@ export const AddonType = {
  */
 export type AddonType = (typeof AddonType)[keyof typeof AddonType] | (string & {});
 
+/** The API's v1AdminDomainOrder object. */
+export interface AdminDomainOrder {
+  /** Registrar cost of the order (ops only). */
+  costTotal?: string;
+  order?: DomainOrder;
+  organizationName?: string;
+  riskReasons?: string[];
+  riskScore?: number;
+  taxEvidence?: Record<string, unknown>;
+}
+
+/** The API's v1AdminRegisteredDomain object. */
+export interface AdminRegisteredDomain {
+  domain?: RegisteredDomain;
+  organizationName?: string;
+  provider?: string;
+  providerDomainId?: string;
+}
+
 /** The API's v1Agent object. */
 export interface Agent {
   agentPublicIp?: string;
@@ -1471,6 +1745,26 @@ export const BillingType = {
  */
 export type BillingType = (typeof BillingType)[keyof typeof BillingType] | (string & {});
 
+/**
+ * State of a blog email subscription.
+ *
+ *  - BLOG_SUBSCRIPTION_STATUS_PENDING: Waiting for the reader to click the confirmation link.
+ *  - BLOG_SUBSCRIPTION_STATUS_VERIFIED: Confirmed. New posts are emailed to this address.
+ *  - BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED: The reader unsubscribed. Nothing is sent.
+ */
+export const BlogSubscriptionStatus = {
+  UNSPECIFIED: "BLOG_SUBSCRIPTION_STATUS_UNSPECIFIED",
+  PENDING: "BLOG_SUBSCRIPTION_STATUS_PENDING",
+  VERIFIED: "BLOG_SUBSCRIPTION_STATUS_VERIFIED",
+  UNSUBSCRIBED: "BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED",
+} as const;
+/**
+ * State of a blog email subscription.
+ *
+ * One of the {@link BlogSubscriptionStatus} values, or a value added to the API later.
+ */
+export type BlogSubscriptionStatus = (typeof BlogSubscriptionStatus)[keyof typeof BlogSubscriptionStatus] | (string & {});
+
 /** The API's CPUType values. */
 export const CPUType = {
   UNSPECIFIED: "CPU_TYPE_UNSPECIFIED",
@@ -1627,6 +1921,36 @@ export interface CheckDNSGeoRecordResponse {
   matchedBy?: string;
   matchedCode?: string;
   rdata?: string;
+}
+
+/** The API's v1CheckDomainsRequest object. */
+export interface CheckDomainsRequest {
+  names?: string[];
+}
+
+/** The API's v1CheckDomainsResponse object. */
+export interface CheckDomainsResponse {
+  results?: DomainSearchResult[];
+}
+
+/** The API's v1CheckTransferRequest object. */
+export interface CheckTransferRequest {
+  names?: string[];
+}
+
+/** The API's v1CheckTransferResponse object. */
+export interface CheckTransferResponse {
+  results?: TransferCheckResult[];
+}
+
+/** The API's v1CheckoutDomainOrderResponse object. */
+export interface CheckoutDomainOrderResponse {
+  clientSecret?: string;
+  order?: DomainOrder;
+  paymentIntentId?: string;
+  /** Card needs 3-D Secure: run stripe.confirmCardPayment(client_secret), then ConfirmDomainOrder. */
+  requiresAction?: boolean;
+  state?: DomainOrderState;
 }
 
 /** The API's v1City object. */
@@ -1890,6 +2214,33 @@ export const ComputeType = {
  */
 export type ComputeType = (typeof ComputeType)[keyof typeof ComputeType] | (string & {});
 
+/** The API's v1ConfirmBlogSubscriptionRequest object. */
+export interface ConfirmBlogSubscriptionRequest {
+  /** Token from the confirmation email link. */
+  token?: string;
+}
+
+/** The API's v1ConfirmBlogSubscriptionResponse object. */
+export interface ConfirmBlogSubscriptionResponse {
+  /** Address with the local part masked, for example "j***@example.com". */
+  maskedEmail?: string;
+  message?: string;
+  /**
+   * State of a blog email subscription.
+   *
+   *  - BLOG_SUBSCRIPTION_STATUS_PENDING: Waiting for the reader to click the confirmation link.
+   *  - BLOG_SUBSCRIPTION_STATUS_VERIFIED: Confirmed. New posts are emailed to this address.
+   *  - BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED: The reader unsubscribed. Nothing is sent.
+   */
+  status?: BlogSubscriptionStatus;
+}
+
+/** The API's v1ConfirmRegistrantChangeResponse object. */
+export interface ConfirmRegistrantChangeResponse {
+  domainName?: string;
+  state?: RegistrantChangeState;
+}
+
 /** The API's v1ConfirmTicketAttachmentUploadRequest object. */
 export interface ConfirmTicketAttachmentUploadRequest {
   uploadToken?: string;
@@ -1972,6 +2323,80 @@ export interface ConnectTaxSettingsDetails {
   status?: string;
 }
 
+/** The API's v1ContactFieldError object. */
+export interface ContactFieldError {
+  code?: string;
+  /** Field name (or "<tld>.<field>"). */
+  field?: string;
+  message?: string;
+}
+
+/** The API's v1ContactFieldOption object. */
+export interface ContactFieldOption {
+  label?: string;
+  value?: string;
+}
+
+/** Spec of one contact form field, rendered dynamically by the frontend. */
+export interface ContactFieldSpec {
+  description?: string;
+  label?: string;
+  maxLength?: number;
+  /** Key: a DomainContact field name, or "<tld>.<field>" inside extension_data. */
+  name?: string;
+  options?: ContactFieldOption[];
+  /** RE2 pattern the value must match (optional). */
+  pattern?: string;
+  placeholder?: string;
+  required?: boolean;
+  /** Only required when this condition holds, e.g. "kind=organization" or "country!=ES". */
+  requiredWhen?: string;
+  /** TLD the field belongs to (empty for base contact fields). */
+  tld?: string;
+  /**
+   * Input type of a dynamic contact field.
+   *
+   *  - CONTACT_FIELD_TYPE_ACCEPTANCE: Checkbox that must be ticked (e.g. es_annex_acceptance).
+   */
+  type?: ContactFieldType;
+}
+
+/**
+ * Input type of a dynamic contact field.
+ *
+ *  - CONTACT_FIELD_TYPE_ACCEPTANCE: Checkbox that must be ticked (e.g. es_annex_acceptance).
+ */
+export const ContactFieldType = {
+  UNSPECIFIED: "CONTACT_FIELD_TYPE_UNSPECIFIED",
+  STRING: "CONTACT_FIELD_TYPE_STRING",
+  SELECT: "CONTACT_FIELD_TYPE_SELECT",
+  BOOLEAN: "CONTACT_FIELD_TYPE_BOOLEAN",
+  DATE: "CONTACT_FIELD_TYPE_DATE",
+  COUNTRY: "CONTACT_FIELD_TYPE_COUNTRY",
+  EMAIL: "CONTACT_FIELD_TYPE_EMAIL",
+  PHONE: "CONTACT_FIELD_TYPE_PHONE",
+  ACCEPTANCE: "CONTACT_FIELD_TYPE_ACCEPTANCE",
+} as const;
+/**
+ * Input type of a dynamic contact field.
+ *
+ * One of the {@link ContactFieldType} values, or a value added to the API later.
+ */
+export type ContactFieldType = (typeof ContactFieldType)[keyof typeof ContactFieldType] | (string & {});
+
+/** The API's v1ContactRequirements object. */
+export interface ContactRequirements {
+  /** Registrant country must be one of these (empty = any). */
+  allowedCountries?: string[];
+  fields?: ContactFieldSpec[];
+  note?: string;
+  /** Operation a TLD requirement lookup is for. */
+  operation?: DomainOperation;
+  /** Registrant must be an organization. */
+  organizationRequired?: boolean;
+  tld?: string;
+}
+
 /** The API's v1ConversationInfo object. */
 export interface ConversationInfo {
   /** Conversation ID */
@@ -2004,6 +2429,19 @@ export interface ConvertCurrencyResponse {
 export interface Country {
   cities?: City[];
   name?: string;
+}
+
+/** The API's v1CountryContactRules object. */
+export interface CountryContactRules {
+  country?: string;
+  name?: string;
+  /** Calling code, e.g. "+31". */
+  phoneCountryCode?: string;
+  postalCodeExample?: string;
+  postalCodePattern?: string;
+  postalCodeRequired?: boolean;
+  stateRequired?: boolean;
+  states?: ContactFieldOption[];
 }
 
 /**
@@ -2430,6 +2868,29 @@ export interface CreateDNSZoneRequest {
 export interface CreateDNSZoneResponse {
   /** DnsZone is a hosted authoritative zone. Vanilla records live in PowerDNS, not Ent. */
   zone?: DNSZone;
+}
+
+/** The API's v1CreateDomainContactRequest object. */
+export interface CreateDomainContactRequest {
+  /** Writable contact fields. ASCII only in v1; the server normalizes and validates. */
+  contact?: DomainContactInput;
+  /** Validate against the requirements of these TLDs too. */
+  tlds?: string[];
+}
+
+/** The API's v1CreateDomainOrderRequest object. */
+export interface CreateDomainOrderRequest {
+  /** Default registrant contact for all items. */
+  contactId?: string;
+  /** Client-supplied key; repeating it returns the same order. */
+  idempotencyKey?: string;
+  items?: DomainOrderItemInput[];
+  nameservers?: string[];
+  /**
+   * - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+   *  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+   */
+  nsMode?: DomainNsMode;
 }
 
 /** The API's v1CreateDomainRequest object. */
@@ -3223,6 +3684,16 @@ export interface DeleteProviderReviewReplyResponse {
   review?: ProviderReviewListItem;
 }
 
+/** The API's v1DeleteRegisteredDomainResponse object. */
+export interface DeleteRegisteredDomainResponse {
+  /** An RFC 3339 timestamp. */
+  codeExpiresAt?: string;
+  /** A confirmation code was emailed; call again with it. */
+  codeSent?: boolean;
+  /** Deletion was submitted to the registrar. */
+  deleted?: boolean;
+}
+
 /** The API's v1DeleteRoadmapFeatureRequestCommentResponse object. */
 export interface DeleteRoadmapFeatureRequestCommentResponse {
   success?: boolean;
@@ -3331,6 +3802,14 @@ export interface DNSRecord {
 export interface DNSZone {
   /** Read-only: set by the API. */
   assignedNameservers?: string[];
+  /**
+   * Why a zone does not resolve although its parent delegation may be correct.
+   *
+   *  - DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH: The parent publishes a DS that matches no key we serve (often left over
+   * from the previous DNS host), so validating resolvers answer SERVFAIL.
+   * Remove that DS at the registrar, or enable DNSSEC here and replace it.
+   */
+  delegationIssue?: DNSZoneDelegationIssue;
   /** Read-only: set by the API. */
   delegationOk?: boolean;
   dnssecMode?: DNSSECMode;
@@ -3341,11 +3820,35 @@ export interface DNSZone {
   name?: string;
   /** Read-only: set by the API. */
   organizationId?: string;
+  /**
+   * Key tags of the parent DS records that match no key we serve (DNSSEC_MISMATCH).
+   *
+   * Read-only: set by the API.
+   */
+  staleDsKeyTags?: number[];
   state?: DNSZoneState;
   timestamps?: Timestamps;
   /** Read-only: set by the API. */
   unicastNameservers?: string[];
 }
+
+/**
+ * Why a zone does not resolve although its parent delegation may be correct.
+ *
+ *  - DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH: The parent publishes a DS that matches no key we serve (often left over
+ * from the previous DNS host), so validating resolvers answer SERVFAIL.
+ * Remove that DS at the registrar, or enable DNSSEC here and replace it.
+ */
+export const DNSZoneDelegationIssue = {
+  UNSPECIFIED: "DNS_ZONE_DELEGATION_ISSUE_UNSPECIFIED",
+  DNSSEC_MISMATCH: "DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH",
+} as const;
+/**
+ * Why a zone does not resolve although its parent delegation may be correct.
+ *
+ * One of the {@link DNSZoneDelegationIssue} values, or a value added to the API later.
+ */
+export type DNSZoneDelegationIssue = (typeof DNSZoneDelegationIssue)[keyof typeof DNSZoneDelegationIssue] | (string & {});
 
 /** The API's DNSZoneState values. */
 export const DNSZoneState = {
@@ -3415,6 +3918,845 @@ export interface Domain {
   timestamps?: Timestamps;
   verificationType?: VerificationType;
 }
+
+/**
+ * Availability of a name for registration.
+ *
+ *  - DOMAIN_AVAILABILITY_AVAILABLE: Can be registered now.
+ *  - DOMAIN_AVAILABILITY_TAKEN: Registered by someone else (offer transfer if the caller owns it).
+ *  - DOMAIN_AVAILABILITY_PREMIUM: Premium or early-access name; not sold in v1.
+ *  - DOMAIN_AVAILABILITY_UNSUPPORTED: TLD not sold by NodeRings.
+ *  - DOMAIN_AVAILABILITY_RESERVED: Reserved by the registry or by NodeRings.
+ *  - DOMAIN_AVAILABILITY_INVALID: Not a valid domain name.
+ *  - DOMAIN_AVAILABILITY_BLOCKED: TLD is blocked or the name failed an abuse check.
+ *  - DOMAIN_AVAILABILITY_UNKNOWN: Upstream check failed; try again.
+ */
+export const DomainAvailability = {
+  UNSPECIFIED: "DOMAIN_AVAILABILITY_UNSPECIFIED",
+  AVAILABLE: "DOMAIN_AVAILABILITY_AVAILABLE",
+  TAKEN: "DOMAIN_AVAILABILITY_TAKEN",
+  PREMIUM: "DOMAIN_AVAILABILITY_PREMIUM",
+  UNSUPPORTED: "DOMAIN_AVAILABILITY_UNSUPPORTED",
+  RESERVED: "DOMAIN_AVAILABILITY_RESERVED",
+  INVALID: "DOMAIN_AVAILABILITY_INVALID",
+  BLOCKED: "DOMAIN_AVAILABILITY_BLOCKED",
+  UNKNOWN: "DOMAIN_AVAILABILITY_UNKNOWN",
+} as const;
+/**
+ * Availability of a name for registration.
+ *
+ * One of the {@link DomainAvailability} values, or a value added to the API later.
+ */
+export type DomainAvailability = (typeof DomainAvailability)[keyof typeof DomainAvailability] | (string & {});
+
+/** The API's v1DomainContact object. */
+export interface DomainContact {
+  city?: string;
+  consentPublish?: boolean;
+  country?: string;
+  /**
+   * Number of live domains using this contact (cannot be deleted while > 0).
+   *
+   * Read-only: set by the API.
+   */
+  domainCount?: number;
+  email?: string;
+  emailVerified?: boolean;
+  /** An RFC 3339 timestamp. */
+  emailVerifiedAt?: string;
+  extensionData?: Record<string, unknown>;
+  fax?: string;
+  firstName?: string;
+  /** Read-only: set by the API. */
+  id?: string;
+  isDefault?: boolean;
+  kind?: DomainContactKind;
+  label?: string;
+  lastName?: string;
+  organization?: string;
+  /** Read-only: set by the API. */
+  organizationId?: string;
+  phone?: string;
+  phoneExt?: string;
+  postalCode?: string;
+  state?: string;
+  street?: string;
+  street2?: string;
+  timestamps?: Timestamps;
+  vatId?: string;
+}
+
+/** Writable contact fields. ASCII only in v1; the server normalizes and validates. */
+export interface DomainContactInput {
+  city?: string;
+  consentPublish?: boolean;
+  /** ISO 3166-1 alpha-2. */
+  country?: string;
+  email?: string;
+  /** TLD extension fields keyed by TLD. */
+  extensionData?: Record<string, unknown>;
+  fax?: string;
+  firstName?: string;
+  isDefault?: boolean;
+  kind?: DomainContactKind;
+  label?: string;
+  lastName?: string;
+  organization?: string;
+  /** E.164 (+31201234567) or national format with country. */
+  phone?: string;
+  phoneExt?: string;
+  postalCode?: string;
+  state?: string;
+  street?: string;
+  street2?: string;
+  vatId?: string;
+}
+
+/** The API's DomainContactKind values. */
+export const DomainContactKind = {
+  UNSPECIFIED: "DOMAIN_CONTACT_KIND_UNSPECIFIED",
+  INDIVIDUAL: "DOMAIN_CONTACT_KIND_INDIVIDUAL",
+  ORGANIZATION: "DOMAIN_CONTACT_KIND_ORGANIZATION",
+} as const;
+/**
+ * The API's DomainContactKind values.
+ *
+ * One of the {@link DomainContactKind} values, or a value added to the API later.
+ */
+export type DomainContactKind = (typeof DomainContactKind)[keyof typeof DomainContactKind] | (string & {});
+
+/** The API's v1DomainDnskeyRecord object. */
+export interface DomainDnskeyRecord {
+  algorithm?: number;
+  flags?: number;
+  protocol?: number;
+  publicKey?: string;
+}
+
+/** The API's v1DomainDnssec object. */
+export interface DomainDNSSEC {
+  /** TLD supports DNSSEC. */
+  allowed?: boolean;
+  dnskeys?: DomainDnskeyRecord[];
+  dsAtParent?: boolean;
+  /** Registrar accepts DS data (not only DNSKEY) for this TLD. */
+  dsDataSupported?: boolean;
+  /** DS records derived from the keys (shown for information on NodeRings DNS). */
+  dsRecords?: DomainDSRecord[];
+  /**
+   * - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.
+   *  - DOMAIN_DNSSEC_MODE_CUSTOM: Customer-supplied DNSKEY/DS records (custom nameservers).
+   */
+  mode?: DomainDNSSECMode;
+  /**
+   * Earliest time signing can stop after keys were removed (parent DS TTL).
+   *
+   * An RFC 3339 timestamp.
+   */
+  safeToDisableAt?: string;
+  /**
+   * - DOMAIN_DNSSEC_STATUS_PENDING: Keys sent to the registry; parent DS not seen yet.
+   *  - DOMAIN_DNSSEC_STATUS_MISMATCH: Parent DS does not match the served keys.
+   *  - DOMAIN_DNSSEC_STATUS_DISABLING: Keys are being removed at the registry (waiting for the DS TTL).
+   */
+  status?: DomainDNSSECStatus;
+}
+
+/**
+ * - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.
+ *  - DOMAIN_DNSSEC_MODE_CUSTOM: Customer-supplied DNSKEY/DS records (custom nameservers).
+ */
+export const DomainDNSSECMode = {
+  UNSPECIFIED: "DOMAIN_DNSSEC_MODE_UNSPECIFIED",
+  OFF: "DOMAIN_DNSSEC_MODE_OFF",
+  MANAGED: "DOMAIN_DNSSEC_MODE_MANAGED",
+  CUSTOM: "DOMAIN_DNSSEC_MODE_CUSTOM",
+} as const;
+/**
+ * - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.
+ *
+ * One of the {@link DomainDNSSECMode} values, or a value added to the API later.
+ */
+export type DomainDNSSECMode = (typeof DomainDNSSECMode)[keyof typeof DomainDNSSECMode] | (string & {});
+
+/**
+ * - DOMAIN_DNSSEC_STATUS_PENDING: Keys sent to the registry; parent DS not seen yet.
+ *  - DOMAIN_DNSSEC_STATUS_MISMATCH: Parent DS does not match the served keys.
+ *  - DOMAIN_DNSSEC_STATUS_DISABLING: Keys are being removed at the registry (waiting for the DS TTL).
+ */
+export const DomainDNSSECStatus = {
+  UNSPECIFIED: "DOMAIN_DNSSEC_STATUS_UNSPECIFIED",
+  UNSIGNED: "DOMAIN_DNSSEC_STATUS_UNSIGNED",
+  PENDING: "DOMAIN_DNSSEC_STATUS_PENDING",
+  ACTIVE: "DOMAIN_DNSSEC_STATUS_ACTIVE",
+  MISMATCH: "DOMAIN_DNSSEC_STATUS_MISMATCH",
+  DISABLING: "DOMAIN_DNSSEC_STATUS_DISABLING",
+} as const;
+/**
+ * - DOMAIN_DNSSEC_STATUS_PENDING: Keys sent to the registry; parent DS not seen yet.
+ *
+ * One of the {@link DomainDNSSECStatus} values, or a value added to the API later.
+ */
+export type DomainDNSSECStatus = (typeof DomainDNSSECStatus)[keyof typeof DomainDNSSECStatus] | (string & {});
+
+/** The API's v1DomainDsRecord object. */
+export interface DomainDSRecord {
+  algorithm?: number;
+  digest?: string;
+  digestType?: number;
+  keyTag?: number;
+}
+
+/** The API's v1DomainEvent object. */
+export interface DomainEvent {
+  actorId?: string;
+  /** User email / service account name / "NodeRings". */
+  actorName?: string;
+  actorType?: DomainEventActorType;
+  /** An RFC 3339 timestamp. */
+  createTime?: string;
+  /** Structured details (never secrets). */
+  details?: Record<string, unknown>;
+  id?: string;
+  ip?: string;
+  kind?: DomainEventKind;
+  /** Human-readable one-line summary. */
+  summary?: string;
+}
+
+/** The API's DomainEventActorType values. */
+export const DomainEventActorType = {
+  UNSPECIFIED: "DOMAIN_EVENT_ACTOR_TYPE_UNSPECIFIED",
+  USER: "DOMAIN_EVENT_ACTOR_TYPE_USER",
+  SERVICE_ACCOUNT: "DOMAIN_EVENT_ACTOR_TYPE_SERVICE_ACCOUNT",
+  SYSTEM: "DOMAIN_EVENT_ACTOR_TYPE_SYSTEM",
+  OPS: "DOMAIN_EVENT_ACTOR_TYPE_OPS",
+} as const;
+/**
+ * The API's DomainEventActorType values.
+ *
+ * One of the {@link DomainEventActorType} values, or a value added to the API later.
+ */
+export type DomainEventActorType = (typeof DomainEventActorType)[keyof typeof DomainEventActorType] | (string & {});
+
+/** The API's DomainEventKind values. */
+export const DomainEventKind = {
+  UNSPECIFIED: "DOMAIN_EVENT_KIND_UNSPECIFIED",
+  REGISTERED: "DOMAIN_EVENT_KIND_REGISTERED",
+  REGISTRATION_FAILED: "DOMAIN_EVENT_KIND_REGISTRATION_FAILED",
+  RENEWED: "DOMAIN_EVENT_KIND_RENEWED",
+  RENEWAL_FAILED: "DOMAIN_EVENT_KIND_RENEWAL_FAILED",
+  RESTORED: "DOMAIN_EVENT_KIND_RESTORED",
+  EXPIRED: "DOMAIN_EVENT_KIND_EXPIRED",
+  DELETED: "DOMAIN_EVENT_KIND_DELETED",
+  STATE_CHANGED: "DOMAIN_EVENT_KIND_STATE_CHANGED",
+  TRANSFER_IN_STARTED: "DOMAIN_EVENT_KIND_TRANSFER_IN_STARTED",
+  TRANSFER_IN_COMPLETED: "DOMAIN_EVENT_KIND_TRANSFER_IN_COMPLETED",
+  TRANSFER_IN_FAILED: "DOMAIN_EVENT_KIND_TRANSFER_IN_FAILED",
+  NS_CHANGED: "DOMAIN_EVENT_KIND_NS_CHANGED",
+  DNSSEC_CHANGED: "DOMAIN_EVENT_KIND_DNSSEC_CHANGED",
+  GLUE_CHANGED: "DOMAIN_EVENT_KIND_GLUE_CHANGED",
+  CONTACT_CHANGE_REQUESTED: "DOMAIN_EVENT_KIND_CONTACT_CHANGE_REQUESTED",
+  CONTACT_CHANGED: "DOMAIN_EVENT_KIND_CONTACT_CHANGED",
+  LOCK_CHANGED: "DOMAIN_EVENT_KIND_LOCK_CHANGED",
+  PRIVACY_CHANGED: "DOMAIN_EVENT_KIND_PRIVACY_CHANGED",
+  AUTH_CODE_VIEWED: "DOMAIN_EVENT_KIND_AUTH_CODE_VIEWED",
+  AUTH_CODE_RESET: "DOMAIN_EVENT_KIND_AUTH_CODE_RESET",
+  TRANSFER_OUT_REQUESTED: "DOMAIN_EVENT_KIND_TRANSFER_OUT_REQUESTED",
+  TRANSFER_OUT_APPROVED: "DOMAIN_EVENT_KIND_TRANSFER_OUT_APPROVED",
+  TRANSFER_OUT_COMPLETED: "DOMAIN_EVENT_KIND_TRANSFER_OUT_COMPLETED",
+  AUTO_RENEW_CHANGED: "DOMAIN_EVENT_KIND_AUTO_RENEW_CHANGED",
+  HOLD_ADDED: "DOMAIN_EVENT_KIND_HOLD_ADDED",
+  HOLD_REMOVED: "DOMAIN_EVENT_KIND_HOLD_REMOVED",
+  VERIFICATION_SENT: "DOMAIN_EVENT_KIND_VERIFICATION_SENT",
+  VERIFICATION_COMPLETED: "DOMAIN_EVENT_KIND_VERIFICATION_COMPLETED",
+  MOVED: "DOMAIN_EVENT_KIND_MOVED",
+  SYNCED_DRIFT: "DOMAIN_EVENT_KIND_SYNCED_DRIFT",
+} as const;
+/**
+ * The API's DomainEventKind values.
+ *
+ * One of the {@link DomainEventKind} values, or a value added to the API later.
+ */
+export type DomainEventKind = (typeof DomainEventKind)[keyof typeof DomainEventKind] | (string & {});
+
+/** The API's DomainGlueHostState values. */
+export const DomainGlueHostState = {
+  UNSPECIFIED: "DOMAIN_GLUE_HOST_STATE_UNSPECIFIED",
+  PENDING: "DOMAIN_GLUE_HOST_STATE_PENDING",
+  ACTIVE: "DOMAIN_GLUE_HOST_STATE_ACTIVE",
+  FAILED: "DOMAIN_GLUE_HOST_STATE_FAILED",
+  DELETING: "DOMAIN_GLUE_HOST_STATE_DELETING",
+} as const;
+/**
+ * The API's DomainGlueHostState values.
+ *
+ * One of the {@link DomainGlueHostState} values, or a value added to the API later.
+ */
+export type DomainGlueHostState = (typeof DomainGlueHostState)[keyof typeof DomainGlueHostState] | (string & {});
+
+/** The API's v1DomainGlueRecord object. */
+export interface DomainGlueRecord {
+  /** Host name under the domain, e.g. ns1.example.com. */
+  host?: string;
+  ipv4?: string[];
+  ipv6?: string[];
+  lastError?: string;
+  state?: DomainGlueHostState;
+  timestamps?: Timestamps;
+}
+
+/** Holds sit beside the state; any hold blocks risky mutations. */
+export const DomainHold = {
+  UNSPECIFIED: "DOMAIN_HOLD_UNSPECIFIED",
+  VERIFICATION: "DOMAIN_HOLD_VERIFICATION",
+  ABUSE: "DOMAIN_HOLD_ABUSE",
+  PAYMENT_DISPUTE: "DOMAIN_HOLD_PAYMENT_DISPUTE",
+  UNPAID: "DOMAIN_HOLD_UNPAID",
+  UDRP: "DOMAIN_HOLD_UDRP",
+  ADMIN: "DOMAIN_HOLD_ADMIN",
+} as const;
+/**
+ * Holds sit beside the state; any hold blocks risky mutations.
+ *
+ * One of the {@link DomainHold} values, or a value added to the API later.
+ */
+export type DomainHold = (typeof DomainHold)[keyof typeof DomainHold] | (string & {});
+
+/**
+ * A paid invoice that covers the domain. Download/view it with InvoiceService
+ * using invoice_id.
+ */
+export interface DomainInvoice {
+  currency?: string;
+  /** Lines of this invoice that belong to the domain. */
+  descriptions?: string[];
+  domainOrderId?: string;
+  domainRenewalId?: string;
+  invoiceId?: string;
+  invoiceNumber?: string;
+  /** An RFC 3339 timestamp. */
+  issuedAt?: string;
+  /** An RFC 3339 timestamp. */
+  paidAt?: string;
+  /**
+   * Source of a domain invoice.
+   *
+   *  - DOMAIN_INVOICE_SOURCE_ORDER: Checkout order (registration, transfer, renewal, restore, privacy).
+   *  - DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL: Automatic renewal (no order).
+   */
+  source?: DomainInvoiceSource;
+  status?: string;
+  /** Invoice totals (decimal strings, tax exclusive subtotal). */
+  subtotal?: string;
+  taxAmount?: string;
+  total?: string;
+}
+
+/**
+ * Source of a domain invoice.
+ *
+ *  - DOMAIN_INVOICE_SOURCE_ORDER: Checkout order (registration, transfer, renewal, restore, privacy).
+ *  - DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL: Automatic renewal (no order).
+ */
+export const DomainInvoiceSource = {
+  UNSPECIFIED: "DOMAIN_INVOICE_SOURCE_UNSPECIFIED",
+  ORDER: "DOMAIN_INVOICE_SOURCE_ORDER",
+  AUTO_RENEWAL: "DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL",
+} as const;
+/**
+ * Source of a domain invoice.
+ *
+ * One of the {@link DomainInvoiceSource} values, or a value added to the API later.
+ */
+export type DomainInvoiceSource = (typeof DomainInvoiceSource)[keyof typeof DomainInvoiceSource] | (string & {});
+
+/**
+ * - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+ *  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+ */
+export const DomainNsMode = {
+  UNSPECIFIED: "DOMAIN_NS_MODE_UNSPECIFIED",
+  NODERINGS: "DOMAIN_NS_MODE_NODERINGS",
+  CUSTOM: "DOMAIN_NS_MODE_CUSTOM",
+} as const;
+/**
+ * - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+ *
+ * One of the {@link DomainNsMode} values, or a value added to the API later.
+ */
+export type DomainNsMode = (typeof DomainNsMode)[keyof typeof DomainNsMode] | (string & {});
+
+/** Operation a TLD requirement lookup is for. */
+export const DomainOperation = {
+  UNSPECIFIED: "DOMAIN_OPERATION_UNSPECIFIED",
+  REGISTER: "DOMAIN_OPERATION_REGISTER",
+  TRANSFER: "DOMAIN_OPERATION_TRANSFER",
+  UPDATE: "DOMAIN_OPERATION_UPDATE",
+} as const;
+/**
+ * Operation a TLD requirement lookup is for.
+ *
+ * One of the {@link DomainOperation} values, or a value added to the API later.
+ */
+export type DomainOperation = (typeof DomainOperation)[keyof typeof DomainOperation] | (string & {});
+
+/** The API's v1DomainOrder object. */
+export interface DomainOrder {
+  /** An RFC 3339 timestamp. */
+  completedAt?: string;
+  currency?: string;
+  failureCode?: string;
+  failureMessage?: string;
+  /** Read-only: set by the API. */
+  id?: string;
+  idempotencyKey?: string;
+  invoiceId?: string;
+  items?: DomainOrderItem[];
+  mitConsent?: boolean;
+  /** Read-only: set by the API. */
+  organizationId?: string;
+  paymentMethodId?: string;
+  /** An RFC 3339 timestamp. */
+  quoteExpiresAt?: string;
+  state?: DomainOrderState;
+  subtotal?: string;
+  taxAmount?: string;
+  /** An RFC 3339 timestamp. */
+  termsAcceptedAt?: string;
+  /** Current terms version the customer must accept at checkout. */
+  termsVersion?: string;
+  timestamps?: Timestamps;
+  total?: string;
+}
+
+/** The API's v1DomainOrderItem object. */
+export interface DomainOrderItem {
+  autoRenew?: boolean;
+  /**
+   * Availability of a name for registration.
+   *
+   *  - DOMAIN_AVAILABILITY_AVAILABLE: Can be registered now.
+   *  - DOMAIN_AVAILABILITY_TAKEN: Registered by someone else (offer transfer if the caller owns it).
+   *  - DOMAIN_AVAILABILITY_PREMIUM: Premium or early-access name; not sold in v1.
+   *  - DOMAIN_AVAILABILITY_UNSUPPORTED: TLD not sold by NodeRings.
+   *  - DOMAIN_AVAILABILITY_RESERVED: Reserved by the registry or by NodeRings.
+   *  - DOMAIN_AVAILABILITY_INVALID: Not a valid domain name.
+   *  - DOMAIN_AVAILABILITY_BLOCKED: TLD is blocked or the name failed an abuse check.
+   *  - DOMAIN_AVAILABILITY_UNKNOWN: Upstream check failed; try again.
+   */
+  availability?: DomainAvailability;
+  contactId?: string;
+  currency?: string;
+  dnssec?: boolean;
+  dnssecAllowed?: boolean;
+  /** DNSSEC keys were sent to the registry with the registration. */
+  dnssecPublished?: boolean;
+  domainName?: string;
+  extensionData?: Record<string, unknown>;
+  failureCode?: string;
+  /** Product copy ("What failed. Next step."). */
+  failureMessage?: string;
+  /** An auth code is stored (never returned). */
+  hasAuthCode?: boolean;
+  /** Read-only: set by the API. */
+  id?: string;
+  importNameserversFromRegistry?: boolean;
+  /** - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain. */
+  kind?: DomainOrderItemKind;
+  /** sell_price + privacy_price + tax_amount. */
+  lineTotal?: string;
+  maxYears?: number;
+  minYears?: number;
+  nameservers?: string[];
+  /**
+   * - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+   *  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+   */
+  nsMode?: DomainNsMode;
+  privacyAllowed?: boolean;
+  /** WHOIS privacy add-on for the term (0 when not selected). */
+  privacyPrice?: string;
+  registeredDomainId?: string;
+  /** Price of one renewal year after this term. */
+  renewalPrice?: string;
+  requiresExtensionData?: boolean;
+  /** Price of the operation for the chosen years. */
+  sellPrice?: string;
+  /**
+   * Processing progress of one order item (checkout progress page).
+   *
+   *  - DOMAIN_ORDER_ITEM_STAGE_PENDING: Waiting for payment or for processing to start.
+   *  - DOMAIN_ORDER_ITEM_STAGE_REGISTERING: Registry call in flight or the registry is still processing (REQ).
+   *  - DOMAIN_ORDER_ITEM_STAGE_DNS: Creating the NodeRings DNS zone.
+   *  - DOMAIN_ORDER_ITEM_STAGE_DNSSEC: Publishing DNSSEC keys at the registry.
+   */
+  stage?: DomainOrderItemStage;
+  starterRecords?: DomainStarterRecord[];
+  /** - DOMAIN_ORDER_ITEM_STATE_SUBMITTED: Accepted by the registry, still processing (REQ). */
+  state?: DomainOrderItemState;
+  taxAmount?: string;
+  tld?: string;
+  unavailableReason?: string;
+  whoisPrivacy?: boolean;
+  years?: number;
+  /** A NodeRings zone was created for this item. */
+  zoneCreated?: boolean;
+}
+
+/** The API's v1DomainOrderItemInput object. */
+export interface DomainOrderItemInput {
+  /** Transfer auth code (transfer_in only). Encrypted at rest, never returned. */
+  authCode?: string;
+  autoRenew?: boolean;
+  /** Registrant contact; defaults to the order contact. */
+  contactId?: string;
+  dnssec?: boolean;
+  domainName?: string;
+  /**
+   * TLD extension fields, e.g. {"us":{"nexus_category":"C11"}}.
+   * Authority: contact-scope fields (FieldScopeContact) live on the DomainContact
+   * (contact.extension_data); domain-scope fields live here on the item. Both
+   * are accepted here: values set on the item win over the contact for this
+   * registration only (the contact is not changed).
+   */
+  extensionData?: Record<string, unknown>;
+  /** Transfer-in: keep the nameservers currently at the registry. */
+  importNameserversFromRegistry?: boolean;
+  /** - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain. */
+  kind?: DomainOrderItemKind;
+  nameservers?: string[];
+  /**
+   * - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+   *  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+   */
+  nsMode?: DomainNsMode;
+  starterRecords?: DomainStarterRecord[];
+  whoisPrivacy?: boolean;
+  years?: number;
+}
+
+/** - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain. */
+export const DomainOrderItemKind = {
+  UNSPECIFIED: "DOMAIN_ORDER_ITEM_KIND_UNSPECIFIED",
+  REGISTER: "DOMAIN_ORDER_ITEM_KIND_REGISTER",
+  TRANSFER_IN: "DOMAIN_ORDER_ITEM_KIND_TRANSFER_IN",
+  RENEW: "DOMAIN_ORDER_ITEM_KIND_RENEW",
+  RESTORE: "DOMAIN_ORDER_ITEM_KIND_RESTORE",
+  PRIVACY: "DOMAIN_ORDER_ITEM_KIND_PRIVACY",
+} as const;
+/**
+ * - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain.
+ *
+ * One of the {@link DomainOrderItemKind} values, or a value added to the API later.
+ */
+export type DomainOrderItemKind = (typeof DomainOrderItemKind)[keyof typeof DomainOrderItemKind] | (string & {});
+
+/**
+ * Processing progress of one order item (checkout progress page).
+ *
+ *  - DOMAIN_ORDER_ITEM_STAGE_PENDING: Waiting for payment or for processing to start.
+ *  - DOMAIN_ORDER_ITEM_STAGE_REGISTERING: Registry call in flight or the registry is still processing (REQ).
+ *  - DOMAIN_ORDER_ITEM_STAGE_DNS: Creating the NodeRings DNS zone.
+ *  - DOMAIN_ORDER_ITEM_STAGE_DNSSEC: Publishing DNSSEC keys at the registry.
+ */
+export const DomainOrderItemStage = {
+  UNSPECIFIED: "DOMAIN_ORDER_ITEM_STAGE_UNSPECIFIED",
+  PENDING: "DOMAIN_ORDER_ITEM_STAGE_PENDING",
+  REGISTERING: "DOMAIN_ORDER_ITEM_STAGE_REGISTERING",
+  DNS: "DOMAIN_ORDER_ITEM_STAGE_DNS",
+  DNSSEC: "DOMAIN_ORDER_ITEM_STAGE_DNSSEC",
+  DONE: "DOMAIN_ORDER_ITEM_STAGE_DONE",
+  FAILED: "DOMAIN_ORDER_ITEM_STAGE_FAILED",
+} as const;
+/**
+ * Processing progress of one order item (checkout progress page).
+ *
+ * One of the {@link DomainOrderItemStage} values, or a value added to the API later.
+ */
+export type DomainOrderItemStage = (typeof DomainOrderItemStage)[keyof typeof DomainOrderItemStage] | (string & {});
+
+/** - DOMAIN_ORDER_ITEM_STATE_SUBMITTED: Accepted by the registry, still processing (REQ). */
+export const DomainOrderItemState = {
+  UNSPECIFIED: "DOMAIN_ORDER_ITEM_STATE_UNSPECIFIED",
+  PENDING: "DOMAIN_ORDER_ITEM_STATE_PENDING",
+  SUBMITTED: "DOMAIN_ORDER_ITEM_STATE_SUBMITTED",
+  SUCCEEDED: "DOMAIN_ORDER_ITEM_STATE_SUCCEEDED",
+  FAILED: "DOMAIN_ORDER_ITEM_STATE_FAILED",
+  CANCELED: "DOMAIN_ORDER_ITEM_STATE_CANCELED",
+} as const;
+/**
+ * - DOMAIN_ORDER_ITEM_STATE_SUBMITTED: Accepted by the registry, still processing (REQ).
+ *
+ * One of the {@link DomainOrderItemState} values, or a value added to the API later.
+ */
+export type DomainOrderItemState = (typeof DomainOrderItemState)[keyof typeof DomainOrderItemState] | (string & {});
+
+/** Partial update of one order item. */
+export interface DomainOrderItemUpdate {
+  authCode?: string;
+  autoRenew?: boolean;
+  contactId?: string;
+  dnssec?: boolean;
+  extensionData?: Record<string, unknown>;
+  itemId?: string;
+  nameservers?: string[];
+  /**
+   * - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+   *  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+   */
+  nsMode?: DomainNsMode;
+  starterRecords?: DomainStarterRecord[];
+  whoisPrivacy?: boolean;
+  years?: number;
+}
+
+/** The API's v1DomainOrderQuote object. */
+export interface DomainOrderQuote {
+  /** Billing country matches neither card nor IP country: ask for confirmation. */
+  billingCountryConfirmationRequired?: boolean;
+  currency?: string;
+  lines?: DomainOrderQuoteLine[];
+  /** Some item has auto-renew on: MIT consent checkbox required. */
+  mitConsentRequired?: boolean;
+  mitConsentText?: string;
+  orderId?: string;
+  /** An RFC 3339 timestamp. */
+  quoteExpiresAt?: string;
+  state?: DomainOrderState;
+  subtotal?: string;
+  taxAmount?: string;
+  taxBreakdown?: DomainTaxLine[];
+  /** Billing address missing: show the address form (prefilled from the registrant). */
+  taxRequiresAddress?: boolean;
+  /** Link to the terms of terms_version (relative to the site, e.g. "/legal/domain-terms"). */
+  termsUrl?: string;
+  termsVersion?: string;
+  total?: string;
+}
+
+/** The API's v1DomainOrderQuoteLine object. */
+export interface DomainOrderQuoteLine {
+  available?: boolean;
+  description?: string;
+  domainName?: string;
+  itemId?: string;
+  /** - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain. */
+  kind?: DomainOrderItemKind;
+  /** The price changed since the cart or the last quote. */
+  priceChanged?: boolean;
+  privacyPrice?: string;
+  renewalPrice?: string;
+  sellPrice?: string;
+  subtotal?: string;
+  taxAmount?: string;
+  total?: string;
+  unavailableReason?: string;
+  years?: number;
+}
+
+/** The API's DomainOrderState values. */
+export const DomainOrderState = {
+  UNSPECIFIED: "DOMAIN_ORDER_STATE_UNSPECIFIED",
+  DRAFT: "DOMAIN_ORDER_STATE_DRAFT",
+  QUOTED: "DOMAIN_ORDER_STATE_QUOTED",
+  AWAITING_PAYMENT: "DOMAIN_ORDER_STATE_AWAITING_PAYMENT",
+  AUTHORIZED: "DOMAIN_ORDER_STATE_AUTHORIZED",
+  IN_REVIEW: "DOMAIN_ORDER_STATE_IN_REVIEW",
+  PROCESSING: "DOMAIN_ORDER_STATE_PROCESSING",
+  COMPLETED: "DOMAIN_ORDER_STATE_COMPLETED",
+  PARTIALLY_COMPLETED: "DOMAIN_ORDER_STATE_PARTIALLY_COMPLETED",
+  FAILED: "DOMAIN_ORDER_STATE_FAILED",
+  CANCELED: "DOMAIN_ORDER_STATE_CANCELED",
+  EXPIRED: "DOMAIN_ORDER_STATE_EXPIRED",
+} as const;
+/**
+ * The API's DomainOrderState values.
+ *
+ * One of the {@link DomainOrderState} values, or a value added to the API later.
+ */
+export type DomainOrderState = (typeof DomainOrderState)[keyof typeof DomainOrderState] | (string & {});
+
+/** The API's v1DomainRenewalInfo object. */
+export interface DomainRenewalInfo {
+  currency?: string;
+  /** Maximum extra years that can be added now (10-year cap). */
+  maxExtendYears?: number;
+  /**
+   * Next automatic renewal attempt (T-25 days before renew_by), if auto-renew is on.
+   *
+   * An RFC 3339 timestamp.
+   */
+  nextAttemptAt?: string;
+  /** Privacy add-on renewal per year (0 when off). */
+  privacyPrice?: string;
+  /** Price of one renewal year. */
+  renewalPrice?: string;
+  /** Restore price (shown in redemption). */
+  restorePrice?: string;
+}
+
+/** One row of a search or check result. */
+export interface DomainSearchResult {
+  /**
+   * Availability of a name for registration.
+   *
+   *  - DOMAIN_AVAILABILITY_AVAILABLE: Can be registered now.
+   *  - DOMAIN_AVAILABILITY_TAKEN: Registered by someone else (offer transfer if the caller owns it).
+   *  - DOMAIN_AVAILABILITY_PREMIUM: Premium or early-access name; not sold in v1.
+   *  - DOMAIN_AVAILABILITY_UNSUPPORTED: TLD not sold by NodeRings.
+   *  - DOMAIN_AVAILABILITY_RESERVED: Reserved by the registry or by NodeRings.
+   *  - DOMAIN_AVAILABILITY_INVALID: Not a valid domain name.
+   *  - DOMAIN_AVAILABILITY_BLOCKED: TLD is blocked or the name failed an abuse check.
+   *  - DOMAIN_AVAILABILITY_UNKNOWN: Upstream check failed; try again.
+   */
+  availability?: DomainAvailability;
+  /** Grouping for "Show more extensions" in search and the pricing page (§8.2). */
+  category?: TldCategory;
+  currency?: string;
+  dnssecAllowed?: boolean;
+  /**
+   * Who may register under a TLD (§8.2).
+   *
+   *  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+   */
+  eligibility?: TldEligibility;
+  eligibilityNote?: string;
+  /** ISO 3166-1 alpha-2 countries allowed when eligibility is RESIDENTS_ONLY. */
+  eligibleCountries?: string[];
+  /** The exact name the customer typed. */
+  exactMatch?: boolean;
+  /** Same label on a featured TLD. */
+  featured?: boolean;
+  /** First-year registration price. */
+  firstYearPrice?: string;
+  /** first_year_price is an upstream promotion. */
+  isPromotion?: boolean;
+  maxYears?: number;
+  minYears?: number;
+  name?: string;
+  /** The caller's organization already holds this domain (signed-in callers only). */
+  ownedByCaller?: boolean;
+  /** Renewal is much more expensive than the first year: show a warning chip. */
+  priceGapWarning?: boolean;
+  privacyAllowed?: boolean;
+  /** WHOIS privacy add-on per year; empty when privacy_allowed is false. */
+  privacyPrice?: string;
+  /** Product copy for non-available rows (e.g. "Premium — not available yet"). */
+  reason?: string;
+  /** Price of each renewal year. */
+  renewalPrice?: string;
+  /** Extra contact data is required for this TLD (GetTldRequirements). */
+  requiresExtensionData?: boolean;
+  riskNote?: string;
+  /** - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout. */
+  riskTier?: TldRiskTier;
+  /** Registrar suggestion. */
+  suggestion?: boolean;
+  tld?: string;
+  transferPrice?: string;
+}
+
+/** Optional starter record for a new NodeRings zone (@ or www to a server). */
+export interface DomainStarterRecord {
+  /** "@" or "www". */
+  name?: string;
+  /** A or AAAA. */
+  type?: string;
+  value?: string;
+  /** Resolve the address from this VM instead of value. */
+  virtualMachineId?: string;
+}
+
+/** The API's v1DomainTaxLine object. */
+export interface DomainTaxLine {
+  amount?: string;
+  jurisdiction?: string;
+  ratePercent?: string;
+  reverseCharge?: boolean;
+  /** vat, gst, sales_tax, ... */
+  taxType?: string;
+  taxabilityReason?: string;
+}
+
+/** The API's v1DomainTransferIn object. */
+export interface DomainTransferIn {
+  failureReason?: string;
+  orderId?: string;
+  orderItemId?: string;
+  /** An RFC 3339 timestamp. */
+  startedAt?: string;
+  /** - DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED: Registry rejected the auth code; enter it again on the order item. */
+  state?: DomainTransferInState;
+}
+
+/** - DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED: Registry rejected the auth code; enter it again on the order item. */
+export const DomainTransferInState = {
+  UNSPECIFIED: "DOMAIN_TRANSFER_IN_STATE_UNSPECIFIED",
+  NONE: "DOMAIN_TRANSFER_IN_STATE_NONE",
+  PENDING: "DOMAIN_TRANSFER_IN_STATE_PENDING",
+  AUTH_CODE_REJECTED: "DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED",
+  COMPLETED: "DOMAIN_TRANSFER_IN_STATE_COMPLETED",
+  FAILED: "DOMAIN_TRANSFER_IN_STATE_FAILED",
+} as const;
+/**
+ * - DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED: Registry rejected the auth code; enter it again on the order item.
+ *
+ * One of the {@link DomainTransferInState} values, or a value added to the API later.
+ */
+export type DomainTransferInState = (typeof DomainTransferInState)[keyof typeof DomainTransferInState] | (string & {});
+
+/** The API's v1DomainTransferOut object. */
+export interface DomainTransferOut {
+  /** An RFC 3339 timestamp. */
+  completesAt?: string;
+  gainingRegistrar?: string;
+  state?: DomainTransferOutState;
+}
+
+/** The API's DomainTransferOutState values. */
+export const DomainTransferOutState = {
+  UNSPECIFIED: "DOMAIN_TRANSFER_OUT_STATE_UNSPECIFIED",
+  NONE: "DOMAIN_TRANSFER_OUT_STATE_NONE",
+  PENDING: "DOMAIN_TRANSFER_OUT_STATE_PENDING",
+  APPROVED: "DOMAIN_TRANSFER_OUT_STATE_APPROVED",
+  COMPLETED: "DOMAIN_TRANSFER_OUT_STATE_COMPLETED",
+  REJECTED: "DOMAIN_TRANSFER_OUT_STATE_REJECTED",
+} as const;
+/**
+ * The API's DomainTransferOutState values.
+ *
+ * One of the {@link DomainTransferOutState} values, or a value added to the API later.
+ */
+export type DomainTransferOutState = (typeof DomainTransferOutState)[keyof typeof DomainTransferOutState] | (string & {});
+
+/** The API's v1DomainVerification object. */
+export interface DomainVerification {
+  /**
+   * Domain is suspended if not verified by then.
+   *
+   * An RFC 3339 timestamp.
+   */
+  deadline?: string;
+  email?: string;
+  /** An RFC 3339 timestamp. */
+  lastSentAt?: string;
+  status?: DomainVerificationStatus;
+}
+
+/** The API's DomainVerificationStatus values. */
+export const DomainVerificationStatus = {
+  UNSPECIFIED: "DOMAIN_VERIFICATION_STATUS_UNSPECIFIED",
+  VERIFIED: "DOMAIN_VERIFICATION_STATUS_VERIFIED",
+  PENDING: "DOMAIN_VERIFICATION_STATUS_PENDING",
+  FAILED: "DOMAIN_VERIFICATION_STATUS_FAILED",
+} as const;
+/**
+ * The API's DomainVerificationStatus values.
+ *
+ * One of the {@link DomainVerificationStatus} values, or a value added to the API later.
+ */
+export type DomainVerificationStatus = (typeof DomainVerificationStatus)[keyof typeof DomainVerificationStatus] | (string & {});
 
 /** The API's v1DownloadFileResponse object. */
 export interface DownloadFileResponse {
@@ -4157,6 +5499,16 @@ export interface GetConnectTaxSettingsResponse {
   settings?: ConnectTaxSettingsDetails;
 }
 
+/** The API's v1GetContactSchemaResponse object. */
+export interface GetContactSchemaResponse {
+  countries?: CountryContactRules[];
+  /** Base contact fields. */
+  fields?: ContactFieldSpec[];
+  tldRequirements?: ContactRequirements[];
+  /** Rule-set version (DomainContact.validation_version). */
+  version?: number;
+}
+
 /** The API's v1GetConversationHistoryResponse object. */
 export interface GetConversationHistoryResponse {
   /** Conversation ID */
@@ -4240,6 +5592,14 @@ export interface GetDashboardSummaryResponse {
 export interface GetDNSZoneResponse {
   /** DnsZone is a hosted authoritative zone. Vanilla records live in PowerDNS, not Ent. */
   zone?: DNSZone;
+}
+
+/** The API's v1GetDomainAuthCodeResponse object. */
+export interface GetDomainAuthCodeResponse {
+  /** Sensitive: show once, never log. */
+  authCode?: string;
+  /** An RFC 3339 timestamp. */
+  expiresAt?: string;
 }
 
 /** The API's v1GetDomainResponse object. */
@@ -4536,6 +5896,28 @@ export interface GetProviderTicketNotificationPolicyResponse {
   policy?: ProviderTicketNotificationPolicy;
 }
 
+/** The API's v1GetPublicPlatformStatsResponse object. */
+export interface GetPublicPlatformStatsResponse {
+  /**
+   * When these counters were read from the database.
+   *
+   * An RFC 3339 timestamp.
+   */
+  collectedAt?: string;
+  /** One product's provisioning counters. */
+  computeInstances?: PublicProductCount;
+  /** Records in live zones, read from PowerDNS. SOA, apex NS and DNSSEC material are not counted. */
+  dnsRecords?: number;
+  /** False when PowerDNS could not be read; dns_records is then 0. */
+  dnsRecordsAvailable?: boolean;
+  /** One product's provisioning counters. */
+  dnsZones?: PublicProductCount;
+  /** One product's provisioning counters. */
+  gameServers?: PublicProductCount;
+  /** Storefronts published on the marketplace. */
+  providers?: number;
+}
+
 /** The API's v1GetPublicStorefrontResponse object. */
 export interface GetPublicStorefrontResponse {
   storefront?: PublicStorefront;
@@ -4546,6 +5928,20 @@ export interface GetRefundResponse {
   invoice?: Invoice;
   payment?: Payment;
   refund?: Refund;
+}
+
+/** The API's v1GetRegistrarBalanceResponse object. */
+export interface GetRegistrarBalanceResponse {
+  available?: string;
+  balance?: string;
+  currency?: string;
+  provider?: string;
+  /** Sum of active balance reservations. */
+  reserved?: string;
+  /** Days of scheduled renewals the available balance covers. */
+  runwayDays?: number;
+  /** An RFC 3339 timestamp. */
+  updatedAt?: string;
 }
 
 /** The API's v1GetRoadmapFeatureRequestResponse object. */
@@ -4609,6 +6005,11 @@ export interface GetTicketResponse {
   ticket?: Ticket;
   /** Map of user ID to user details (first_name, last_name) */
   userDetails?: Record<string, UserDetails>;
+}
+
+/** The API's v1GetTldRequirementsResponse object. */
+export interface GetTldRequirementsResponse {
+  requirements?: ContactRequirements;
 }
 
 /** The API's v1GetUsageRecordResponse object. */
@@ -5069,6 +6470,22 @@ export interface ListAgentsResponse {
   totalCount?: number;
 }
 
+/** The API's v1ListAllDomainOrdersResponse object. */
+export interface ListAllDomainOrdersResponse {
+  orders?: AdminDomainOrder[];
+  page?: number;
+  pageSize?: number;
+  totalCount?: number;
+}
+
+/** The API's v1ListAllDomainsResponse object. */
+export interface ListAllDomainsResponse {
+  domains?: AdminRegisteredDomain[];
+  page?: number;
+  pageSize?: number;
+  totalCount?: number;
+}
+
 /** The API's v1ListAllocationsResponse object. */
 export interface ListAllocationsResponse {
   allocations?: IPAllocation[];
@@ -5305,6 +6722,43 @@ export interface ListDNSZonesResponse {
   pageSize?: number;
   totalCount?: number;
   zones?: DNSZone[];
+}
+
+/** The API's v1ListDomainContactsResponse object. */
+export interface ListDomainContactsResponse {
+  contacts?: DomainContact[];
+  page?: number;
+  pageSize?: number;
+  totalCount?: number;
+}
+
+/** The API's v1ListDomainEventsResponse object. */
+export interface ListDomainEventsResponse {
+  events?: DomainEvent[];
+  page?: number;
+  pageSize?: number;
+  totalCount?: number;
+}
+
+/** The API's v1ListDomainGlueRecordsResponse object. */
+export interface ListDomainGlueRecordsResponse {
+  records?: DomainGlueRecord[];
+}
+
+/** The API's v1ListDomainInvoicesResponse object. */
+export interface ListDomainInvoicesResponse {
+  invoices?: DomainInvoice[];
+  page?: number;
+  pageSize?: number;
+  totalCount?: number;
+}
+
+/** The API's v1ListDomainOrdersResponse object. */
+export interface ListDomainOrdersResponse {
+  orders?: DomainOrder[];
+  page?: number;
+  pageSize?: number;
+  totalCount?: number;
 }
 
 /** The API's v1ListEffectivePermissionsResponse object. */
@@ -5638,6 +7092,14 @@ export interface ListRegionsResponse {
   totalCount?: number;
 }
 
+/** The API's v1ListRegisteredDomainsResponse object. */
+export interface ListRegisteredDomainsResponse {
+  domains?: RegisteredDomain[];
+  page?: number;
+  pageSize?: number;
+  totalCount?: number;
+}
+
 /** The API's v1ListRoadmapFeatureRequestCommentsResponse object. */
 export interface ListRoadmapFeatureRequestCommentsResponse {
   comments?: RoadmapFeatureRequestComment[];
@@ -5740,6 +7202,22 @@ export interface ListTicketsResponse {
   totalCount?: number;
   /** Map of user ID to user details (first_name, last_name) */
   userDetails?: Record<string, UserDetails>;
+}
+
+/** The API's v1ListTldOfferingsResponse object. */
+export interface ListTldOfferingsResponse {
+  offerings?: TldOffering[];
+  page?: number;
+  pageSize?: number;
+  totalCount?: number;
+}
+
+/** The API's v1ListTldPricesResponse object. */
+export interface ListTldPricesResponse {
+  page?: number;
+  pageSize?: number;
+  tlds?: TldPrice[];
+  totalCount?: number;
 }
 
 /** The API's v1ListUsageRecordsResponse object. */
@@ -7608,6 +9086,14 @@ export interface ProviderTicketNotificationPolicy {
   notifyOnEscalated?: boolean;
 }
 
+/** One product's provisioning counters. */
+export interface PublicProductCount {
+  /** Provisioned in the last 30 days. */
+  last30Days?: number;
+  /** Provisioned since launch, including ones deleted since. */
+  total?: number;
+}
+
 /** The API's v1PublicStorefront object. */
 export interface PublicStorefront {
   aboutHtml?: string;
@@ -7675,6 +9161,24 @@ export interface PurchaseCreditsResponse {
 export interface ReadFileResponse {
   /** Base64-encoded bytes. */
   content?: string;
+}
+
+/** The API's v1ReauthenticateUserRequest object. */
+export interface ReauthenticateUserRequest {
+  /** Current TOTP or an unused recovery code; required when 2FA is enabled. */
+  code?: string;
+  /** Required when the account has a local password. */
+  password?: string;
+}
+
+/** The API's v1ReauthenticateUserResponse object. */
+export interface ReauthenticateUserResponse {
+  /** An RFC 3339 timestamp. */
+  expiresAt?: string;
+  /** What was re-checked: "password", "mfa" or "password+mfa". */
+  method?: string;
+  /** Step-up token; pass it as reauth_token to sensitive actions. */
+  reauthToken?: string;
 }
 
 /** The API's v1RecordUsageRequest object. */
@@ -7815,6 +9319,117 @@ export interface RegisterUserRequest {
   turnstileToken?: string;
 }
 
+/** The API's v1RegisteredDomain object. */
+export interface RegisteredDomain {
+  adminContact?: DomainContact;
+  autoRenew?: boolean;
+  /** NodeRings DNS zone for this domain, if any. */
+  dnsZoneId?: string;
+  dnssec?: DomainDNSSEC;
+  /** An RFC 3339 timestamp. */
+  expiresAt?: string;
+  holds?: DomainHold[];
+  /** Read-only: set by the API. */
+  id?: string;
+  /** An RFC 3339 timestamp. */
+  lastSyncedAt?: string;
+  name?: string;
+  nameservers?: string[];
+  /**
+   * - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+   *  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+   */
+  nsMode?: DomainNsMode;
+  /** A registrar update is in progress ("Updating at the registry…"). */
+  operationPending?: boolean;
+  /** Read-only: set by the API. */
+  organizationId?: string;
+  privacyAllowed?: boolean;
+  /** An RFC 3339 timestamp. */
+  registeredAt?: string;
+  registrant?: DomainContact;
+  registrantChange?: RegistrantChange;
+  /**
+   * Registrant contact id and display name (company, else "First Last");
+   * also set in list responses, where the full contacts are not loaded.
+   *
+   * Read-only: set by the API.
+   */
+  registrantContactId?: string;
+  /** Read-only: set by the API. */
+  registrantDisplayName?: string;
+  /** Sponsoring registrar shown on the domain page (RAA reseller duty). */
+  registrarName?: string;
+  /**
+   * Date the domain stops working if not renewed (registrar renewal date).
+   *
+   * An RFC 3339 timestamp.
+   */
+  renewBy?: string;
+  renewal?: DomainRenewalInfo;
+  renewalPaymentMethodId?: string;
+  /** Lifecycle state of a registered domain. */
+  state?: RegisteredDomainState;
+  techContact?: DomainContact;
+  timestamps?: Timestamps;
+  tld?: string;
+  transferIn?: DomainTransferIn;
+  transferLock?: boolean;
+  /** An RFC 3339 timestamp. */
+  transferLockUntil?: string;
+  transferOut?: DomainTransferOut;
+  verification?: DomainVerification;
+  whoisPrivacy?: boolean;
+  whoisPrivacyAutoRenew?: boolean;
+  /** An RFC 3339 timestamp. */
+  whoisPrivacyPaidUntil?: string;
+}
+
+/** Lifecycle state of a registered domain. */
+export const RegisteredDomainState = {
+  UNSPECIFIED: "REGISTERED_DOMAIN_STATE_UNSPECIFIED",
+  REGISTERING: "REGISTERED_DOMAIN_STATE_REGISTERING",
+  ACTIVE: "REGISTERED_DOMAIN_STATE_ACTIVE",
+  TRANSFER_IN_PENDING: "REGISTERED_DOMAIN_STATE_TRANSFER_IN_PENDING",
+  TRANSFER_OUT_PENDING: "REGISTERED_DOMAIN_STATE_TRANSFER_OUT_PENDING",
+  EXPIRING: "REGISTERED_DOMAIN_STATE_EXPIRING",
+  EXPIRED: "REGISTERED_DOMAIN_STATE_EXPIRED",
+  REDEMPTION: "REGISTERED_DOMAIN_STATE_REDEMPTION",
+  PENDING_DELETE: "REGISTERED_DOMAIN_STATE_PENDING_DELETE",
+  TRANSFERRED_OUT: "REGISTERED_DOMAIN_STATE_TRANSFERRED_OUT",
+  DELETED: "REGISTERED_DOMAIN_STATE_DELETED",
+  FAILED: "REGISTERED_DOMAIN_STATE_FAILED",
+} as const;
+/**
+ * Lifecycle state of a registered domain.
+ *
+ * One of the {@link RegisteredDomainState} values, or a value added to the API later.
+ */
+export type RegisteredDomainState = (typeof RegisteredDomainState)[keyof typeof RegisteredDomainState] | (string & {});
+
+/** The API's v1RegistrantChange object. */
+export interface RegistrantChange {
+  /** An RFC 3339 timestamp. */
+  expiresAt?: string;
+  newContactId?: string;
+  state?: RegistrantChangeState;
+}
+
+/** The API's RegistrantChangeState values. */
+export const RegistrantChangeState = {
+  UNSPECIFIED: "REGISTRANT_CHANGE_STATE_UNSPECIFIED",
+  PENDING: "REGISTRANT_CHANGE_STATE_PENDING",
+  APPROVED: "REGISTRANT_CHANGE_STATE_APPROVED",
+  REJECTED: "REGISTRANT_CHANGE_STATE_REJECTED",
+  EXPIRED: "REGISTRANT_CHANGE_STATE_EXPIRED",
+} as const;
+/**
+ * The API's RegistrantChangeState values.
+ *
+ * One of the {@link RegistrantChangeState} values, or a value added to the API later.
+ */
+export type RegistrantChangeState = (typeof RegistrantChangeState)[keyof typeof RegistrantChangeState] | (string & {});
+
 /** The API's ReinstallStatus values. */
 export const ReinstallStatus = {
   UNSPECIFIED: "REINSTALL_STATUS_UNSPECIFIED",
@@ -7858,6 +9473,11 @@ export interface ReplaceRoleForServiceAccountRequest {
 export interface ReplaceRoleForUserRequest {
   roleId?: string;
   userId?: string;
+}
+
+/** The API's v1ResendRegistrantVerificationResponse object. */
+export interface ResendRegistrantVerificationResponse {
+  verification?: DomainVerification;
 }
 
 /** The API's v1ResendVerificationEmailRequest object. */
@@ -7924,6 +9544,14 @@ export interface RetryPaymentResponse {
   taskId?: string;
   /** Transaction ID from payment provider (available after task completes) */
   transactionId?: string;
+}
+
+/** The API's v1RetryRegistrarOperationRequest object. */
+export interface RetryRegistrarOperationRequest {
+  /** Exactly one of order_item_id / renewal_id. */
+  orderItemId?: string;
+  reason?: string;
+  renewalId?: string;
 }
 
 /** The API's v1RevokeCouponResponse object. */
@@ -8110,6 +9738,31 @@ export interface ScanDNSZoneRecordsResponse {
   records?: DNSRecord[];
 }
 
+/** The API's v1SearchDomainsRequest object. */
+export interface SearchDomainsRequest {
+  /** Grouping for "Show more extensions" in search and the pricing page (§8.2). */
+  category?: TldCategory;
+  /** Check only the exact name, served from the availability cache (type-ahead). */
+  exactOnly?: boolean;
+  /** Include registrar name suggestions (when the adapter supports them). */
+  includeSuggestions?: boolean;
+  /** A name (evergreen-coffee.com), a label (evergreencoffee) or short keywords. */
+  query?: string;
+  /** Restrict results to these TLDs (without leading dot). Empty = featured TLDs. */
+  tlds?: string[];
+  /** Turnstile token; required for anonymous callers. */
+  turnstileToken?: string;
+}
+
+/** The API's v1SearchDomainsResponse object. */
+export interface SearchDomainsResponse {
+  /** Label extracted from the query (LDH, lower case). */
+  normalizedLabel?: string;
+  query?: string;
+  /** Exact match first, then featured TLDs, then suggestions (max 25). */
+  results?: DomainSearchResult[];
+}
+
 /** Natural-language marketplace search (anonymous landing page). */
 export interface SearchMarketplaceRequest {
   filterBillingType?: BillingType;
@@ -8246,6 +9899,13 @@ export interface SessionInfo {
 /** The API's v1SetDefaultPaymentMethodResponse object. */
 export interface SetDefaultPaymentMethodResponse {
   paymentMethod?: PaymentMethod;
+}
+
+/** The API's v1SetDomainPrivacyResponse object. */
+export interface SetDomainPrivacyResponse {
+  domain?: RegisteredDomain;
+  /** Set when enabling privacy needs payment: continue at /domains/checkout/<order_id>. */
+  orderId?: string;
 }
 
 /** The API's v1SetGameNestOrderingRequest object. */
@@ -8469,6 +10129,25 @@ export interface SubscribeResponse {
   subscription?: Subscription;
 }
 
+/** The API's v1SubscribeToBlogRequest object. */
+export interface SubscribeToBlogRequest {
+  /** Address that should receive new posts. */
+  email?: string;
+  /** Where the form was shown, for example "blog_index" or "post:what-noderings-is". */
+  source?: string;
+  /** Cloudflare Turnstile token from the widget. Required when the backend enables Turnstile for blog sign-ups. */
+  turnstileToken?: string;
+  /** Honeypot. Real readers never see or fill this field. */
+  website?: string;
+}
+
+/** The API's v1SubscribeToBlogResponse object. */
+export interface SubscribeToBlogResponse {
+  message?: string;
+  /** Always true when the request was accepted. The same answer is returned for new, pending and already confirmed addresses so the API does not reveal who is subscribed. */
+  success?: boolean;
+}
+
 /** The API's v1Subscription object. */
 export interface Subscription {
   /** Service account that started this subscription. Empty when a user did, or when neither is recorded. */
@@ -8568,6 +10247,20 @@ export type SubscriptionStatus = (typeof SubscriptionStatus)[keyof typeof Subscr
 /** The API's v1SuccessResponse object. */
 export interface SuccessResponse {
   success?: boolean;
+}
+
+/** The API's v1SyncTldCatalogRequest object. */
+export interface SyncTldCatalogRequest {
+  /** Empty = every configured provider. */
+  provider?: string;
+  reason?: string;
+}
+
+/** The API's v1SyncTldCatalogResponse object. */
+export interface SyncTldCatalogResponse {
+  /** The sync was queued on the registrar task queue. */
+  queued?: boolean;
+  taskId?: string;
 }
 
 /** The API's v1Ticket object. */
@@ -8756,6 +10449,113 @@ export interface Timestamps {
   updateTime?: string;
 }
 
+/** Grouping for "Show more extensions" in search and the pricing page (§8.2). */
+export const TldCategory = {
+  UNSPECIFIED: "TLD_CATEGORY_UNSPECIFIED",
+  GENERIC: "TLD_CATEGORY_GENERIC",
+  COUNTRY: "TLD_CATEGORY_COUNTRY",
+  TECH: "TLD_CATEGORY_TECH",
+  BUSINESS: "TLD_CATEGORY_BUSINESS",
+  CREATIVE: "TLD_CATEGORY_CREATIVE",
+  COMMUNITY: "TLD_CATEGORY_COMMUNITY",
+  GEOGRAPHIC: "TLD_CATEGORY_GEOGRAPHIC",
+  LIFESTYLE: "TLD_CATEGORY_LIFESTYLE",
+  SHOPPING: "TLD_CATEGORY_SHOPPING",
+  OTHER: "TLD_CATEGORY_OTHER",
+} as const;
+/**
+ * Grouping for "Show more extensions" in search and the pricing page (§8.2).
+ *
+ * One of the {@link TldCategory} values, or a value added to the API later.
+ */
+export type TldCategory = (typeof TldCategory)[keyof typeof TldCategory] | (string & {});
+
+/**
+ * Who may register under a TLD (§8.2).
+ *
+ *  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+ */
+export const TldEligibility = {
+  UNSPECIFIED: "TLD_ELIGIBILITY_UNSPECIFIED",
+  ANYONE: "TLD_ELIGIBILITY_ANYONE",
+  RESIDENTS_ONLY: "TLD_ELIGIBILITY_RESIDENTS_ONLY",
+} as const;
+/**
+ * Who may register under a TLD (§8.2).
+ *
+ * One of the {@link TldEligibility} values, or a value added to the API later.
+ */
+export type TldEligibility = (typeof TldEligibility)[keyof typeof TldEligibility] | (string & {});
+
+/** Catalog row with costs (ops only). */
+export interface TldOffering {
+  blocked?: boolean;
+  blockedReason?: string;
+  costCurrency?: string;
+  costPrivacy?: string;
+  costRegister?: string;
+  costRenew?: string;
+  costRestore?: string;
+  costTransfer?: string;
+  /** Why the catalog sync left or switched the TLD off (no USD price, manual docs, unrenderable fields, ...). */
+  disabledReason?: string;
+  enabled?: boolean;
+  /** Public price row (also the ICANN ERRP fee schedule). */
+  price?: TldPrice;
+  priceOverride?: Record<string, unknown>;
+  provider?: string;
+  /** An RFC 3339 timestamp. */
+  syncedAt?: string;
+  tld?: string;
+}
+
+/** Public price row (also the ICANN ERRP fee schedule). */
+export interface TldPrice {
+  /** Grouping for "Show more extensions" in search and the pricing page (§8.2). */
+  category?: TldCategory;
+  currency?: string;
+  displayOrder?: number;
+  dnssecAllowed?: boolean;
+  /**
+   * Who may register under a TLD (§8.2).
+   *
+   *  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+   */
+  eligibility?: TldEligibility;
+  eligibilityNote?: string;
+  /** ISO 3166-1 alpha-2 countries allowed when eligibility is RESIDENTS_ONLY. */
+  eligibleCountries?: string[];
+  featured?: boolean;
+  isPromotion?: boolean;
+  maxYears?: number;
+  minYears?: number;
+  privacyAllowed?: boolean;
+  privacyPrice?: string;
+  registerPrice?: string;
+  renewPrice?: string;
+  requiresExtensionData?: boolean;
+  restorePrice?: string;
+  riskNote?: string;
+  /** - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout. */
+  riskTier?: TldRiskTier;
+  tld?: string;
+  transferPrice?: string;
+  transferSupported?: boolean;
+}
+
+/** - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout. */
+export const TldRiskTier = {
+  UNSPECIFIED: "TLD_RISK_TIER_UNSPECIFIED",
+  NORMAL: "TLD_RISK_TIER_NORMAL",
+  HIGH: "TLD_RISK_TIER_HIGH",
+} as const;
+/**
+ * - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.
+ *
+ * One of the {@link TldRiskTier} values, or a value added to the API later.
+ */
+export type TldRiskTier = (typeof TldRiskTier)[keyof typeof TldRiskTier] | (string & {});
+
 /** The API's v1TokenRequest object. */
 export interface TokenRequest {
   clientId?: string;
@@ -8787,9 +10587,53 @@ export interface TokenResponse {
   tokenType?: string;
 }
 
+/** The API's v1TransferCheckResult object. */
+export interface TransferCheckResult {
+  authCodeRequired?: boolean;
+  currency?: string;
+  currentNameservers?: string[];
+  /**
+   * Who may register under a TLD (§8.2).
+   *
+   *  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+   */
+  eligibility?: TldEligibility;
+  eligibilityNote?: string;
+  eligibleCountries?: string[];
+  /** The transfer adds one year to the registration. */
+  includesRenewalYear?: boolean;
+  name?: string;
+  /** Why it cannot be transferred (product copy). */
+  reason?: string;
+  transferPrice?: string;
+  transferable?: boolean;
+  /** Warnings to show (unlock at the old registrar, disable DNSSEC, 60-day rules). */
+  warnings?: string[];
+}
+
 /** The API's v1UndoCancelRenewalRequest object. */
 export interface UndoCancelRenewalRequest {
   subscriptionId?: string;
+}
+
+/** The API's v1UnsubscribeFromBlogRequest object. */
+export interface UnsubscribeFromBlogRequest {
+  /** Token from the unsubscribe link in any blog email. */
+  token?: string;
+}
+
+/** The API's v1UnsubscribeFromBlogResponse object. */
+export interface UnsubscribeFromBlogResponse {
+  maskedEmail?: string;
+  message?: string;
+  /**
+   * State of a blog email subscription.
+   *
+   *  - BLOG_SUBSCRIPTION_STATUS_PENDING: Waiting for the reader to click the confirmation link.
+   *  - BLOG_SUBSCRIPTION_STATUS_VERIFIED: Confirmed. New posts are emailed to this address.
+   *  - BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED: The reader unsubscribed. Nothing is sent.
+   */
+  status?: BlogSubscriptionStatus;
 }
 
 /** The API's v1UpdateAgentResponse object. */
@@ -8818,6 +10662,26 @@ export interface UpdateConnectTaxSettingsRequest {
 /** The API's v1UpdateConnectTaxSettingsResponse object. */
 export interface UpdateConnectTaxSettingsResponse {
   settings?: ConnectTaxSettingsDetails;
+}
+
+/** The API's v1UpdateDomainContactResponse object. */
+export interface UpdateDomainContactResponse {
+  affectedDomains?: string[];
+  contact?: DomainContact;
+  /**
+   * Name, organization or email changed on a registrant of live domains:
+   * a change-of-registrant confirmation was started for these domains.
+   */
+  registrantChangeRequired?: boolean;
+}
+
+/** The API's v1UpdateDomainContactsResponse object. */
+export interface UpdateDomainContactsResponse {
+  domain?: RegisteredDomain;
+  /** An RFC 3339 timestamp. */
+  registrantChangeExpiresAt?: string;
+  /** A change of registrant was started; it waits for email approval. */
+  registrantChangePending?: boolean;
 }
 
 /** The API's v1UpdateGroupResponse object. */
@@ -9142,6 +11006,23 @@ export interface VMTemplate {
   status?: Protov1Status;
   templateId?: number;
   timestamps?: Timestamps;
+}
+
+/** The API's v1ValidateDomainContactRequest object. */
+export interface ValidateDomainContactRequest {
+  /** Writable contact fields. ASCII only in v1; the server normalizes and validates. */
+  contact?: DomainContactInput;
+  tlds?: string[];
+}
+
+/** The API's v1ValidateDomainContactResponse object. */
+export interface ValidateDomainContactResponse {
+  errors?: ContactFieldError[];
+  /** Writable contact fields. ASCII only in v1; the server normalizes and validates. */
+  normalized?: DomainContactInput;
+  valid?: boolean;
+  /** Non-blocking (e.g. role address for an individual). */
+  warnings?: ContactFieldError[];
 }
 
 /** The API's v1ValidateNodeTopologyRequest object. */
