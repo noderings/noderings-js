@@ -1,0 +1,4 @@
+#!/bin/sh
+# Lint (Biome: lint, format and import order) and type check before every push.
+# Enable once with `npm run hooks`. The full gate, with the unit tests, is `npm run check`.
+npm run --silent lint && npm run --silent typecheck
